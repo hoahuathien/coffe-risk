@@ -1,0 +1,9 @@
+flask
+yfinance
+pandas
+numpy
+scipy
+matplotlib
+pulp
+requests
+beautifulsoup4
