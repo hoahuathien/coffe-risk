@@ -47,16 +47,16 @@ def optimize_portfolio(
     total_storage_cost = storage_cost_per_day * days
 
     # Risk aversion parameter λ (lambda)
-    # Higher λ = more risk-averse = penalize risk more heavily
+    # NOT USED for scoring in this Risk-Neutral version, but kept for legacy metrics
     if risk_level == "low":
         confidence = 0.99
-        lambda_risk = 3.0  # Very risk-averse
+        lambda_risk = 0.0  # Risk-Neutral
     elif risk_level == "medium":
         confidence = 0.95
-        lambda_risk = 1.5  # Moderate risk aversion
+        lambda_risk = 0.0  # Risk-Neutral
     else:  # high
         confidence = 0.90
-        lambda_risk = 0.5  # Risk-tolerant
+        lambda_risk = 0.0  # Risk-Neutral
 
     # Terminal prices
     if future_prices.ndim > 1:
@@ -115,14 +115,17 @@ def optimize_portfolio(
         # This captures the DOWNSIDE deviation relative to the safe baseline
         incremental_var = np.percentile(incremental_profit, (1 - confidence) * 100)
         
-        # Risk Penalty on Incremental Profit
+        # Risk Penalty on Incremental Profit (for display/analysis only)
         # Negative Incremental VaR means we could underperform the baseline by that amount
         risk_penalty = -incremental_var
 
-        # SOFT PENALTY SCORE
-        # Score = Expected Incremental Profit - λ * Risk Penalty
-        # If score > 0, the strategy adds value over selling 100% (risk-adjusted)
-        score = expected_incremental_wealth - lambda_risk * risk_penalty
+        # ---------------------------------------------------------
+        # NEW OBJECTIVE: MAXIMIZE EXPECTED VALUE (RISK-NEUTRAL)
+        # ---------------------------------------------------------
+        # Score = Expected Incremental Profit
+        # We explicitly IGNORE risk (lambda = 0) in the decision function
+        # to maximize "Net Benefit + Risk Free Return"
+        score = expected_incremental_wealth
 
         # Original VaR and Expected Wealth (for display)
         expected_wealth = np.mean(wealth_T)
