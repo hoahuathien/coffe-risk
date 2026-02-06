@@ -152,7 +152,7 @@ def analyze():
         risk_tolerance = data["risk_tolerance"]
 
         # Load processed USD/kg data
-        df = get_historical_prices(years=4)
+        df = get_historical_prices(years=1)
         mu, sigma = calculate_stats(df)
 
         # Monte Carlo
@@ -182,11 +182,40 @@ def analyze():
 
         return jsonify({
             "success": True,
-            "recommendation": result,
+            "recommendation": {
+                "recommended_sell_percentage": result["recommended_sell_percentage"],
+                "hold_percentage": result["hold_percentage"],
+                "expected_total_wealth": result["expected_total_wealth"],
+                "expected_excess_vs_sell_all": result["expected_excess_vs_sell_all"],
+                
+                # Soft Penalty Metrics
+                "recommended_range": result["recommended_range"],
+                "optimal_score": result["optimal_score"],
+                "lambda_risk": result["lambda_risk"],
+                
+                # THREE DISTINCT RISK METRICS (clearly labeled)
+                "market_var": result["market_var"],              # Risk of holding 100%
+                "residual_var": result["residual_var"],          # Risk after optimization
+                
+                "confidence": result["confidence"],
+                "max_allowed_loss": result["max_allowed_loss"],
+                
+                # Wealth breakdown
+                "wealth_breakdown": result["wealth_breakdown"],
+                
+                # Market metrics
+                "market_metrics": result["market_metrics"],
+                
+                # Decision rationale
+                "decision_rationale": result["decision_rationale"]
+            },
             "simulation_stats": {
                 "mu_daily": float(mu),
                 "sigma_daily": float(sigma),
-                "mean_terminal_price": float(np.mean(terminal_prices))
+                "mean_terminal_price": float(np.mean(terminal_prices)),
+                "median_terminal_price": float(np.median(terminal_prices)),
+                "min_terminal_price": float(np.min(terminal_prices)),
+                "max_terminal_price": float(np.max(terminal_prices))
             },
             "charts": {
                 "histogram": {
@@ -195,8 +224,13 @@ def analyze():
                 },
                 "optimization_curve": {
                     "x": [d["x"] * 100 for d in result["debug_grid"]],
-                    "profit": [d["expected_wealth"] for d in result["debug_grid"]],
-                    "var": [d["var_value"] for d in result["debug_grid"]]
+                    "expected_wealth": [d["expected_wealth"] for d in result["debug_grid"]],
+                    "strategy_var": [d["strategy_var"] for d in result["debug_grid"]],  # Changed from var
+                    "feasible": [d["feasible"] for d in result["debug_grid"]],
+                    # Wealth breakdown components for each x
+                    "cash_component": [d["cash_component"] for d in result["debug_grid"]],
+                    "inventory_component": [d["inventory_component"] for d in result["debug_grid"]],
+                    "storage_cost": [d["storage_cost"] for d in result["debug_grid"]]
                 }
             }
         })

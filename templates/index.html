@@ -312,28 +312,86 @@
                 <div id="results-view" class="results-section">
                     <!-- Recommendation -->
                     <div class="recommendation-box">
-                        <h2 style="margin:0; font-size:1.5rem;">Recommended Action: Sell <span id="rec-pct">--</span>%
-                            NOW</h2>
-                        <p style="margin:5px 0 0 0;">Store the remaining <span id="store-pct">--</span>% for <span
-                                id="rec-days">--</span> days.</p>
+                        <h2 style="margin:0; font-size:1.5rem;">💡 Recommended Strategy</h2>
+                        <div style="font-size: 1.1rem; margin: 10px 0;">
+                            <strong>Sell between <span id="rec-min">--</span>% and <span id="rec-max">--</span>%
+                                NOW</strong>
+                        </div>
+                        <div style="font-size: 0.95rem; color: #555;">
+                            Optimal: <strong><span id="rec-pct">--</span>%</strong> •
+                            Hold: <strong><span id="store-pct">--</span>%</strong> for <strong><span
+                                    id="rec-days">--</span> days</strong>
+                        </div>
+
                     </div>
 
-                    <!-- Metrics -->
-                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                        <div class="metric-card">
-                            <div class="metric-val" id="exp-wealth">$0.00</div>
-                            <div class="metric-label">Expected Total Wealth</div>
+
+
+
+
+                    <!-- Decision Rationale Section -->
+                    <div
+                        style="background: #fff; border: 2px solid #3498db; padding: 15px; border-radius: 8px; margin-top: 15px;">
+                        <h4
+                            style="margin: 0 0 12px 0; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 8px;">
+                            🤔 Why This Recommendation?
+                        </h4>
+
+                        <!-- Cost-Benefit Analysis -->
+                        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+                            <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📊 Cost-Benefit Analysis
+                                (per unit over <span id="rat-days">30</span> days):</strong>
+                            <table style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0;">Current Price:</td>
+                                    <td style="text-align: right; font-weight: bold;">$<span
+                                            id="rat-current-price">0.00</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0;">Expected Terminal Price:</td>
+                                    <td style="text-align: right; font-weight: bold;">$<span
+                                            id="rat-terminal-price">0.00</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0; padding-left: 15px;">→ Expected Price Change:</td>
+                                    <td style="text-align: right; font-weight: bold;" id="rat-price-change-cell">
+                                        $<span id="rat-price-change">0.00</span> (<span
+                                            id="rat-price-change-pct">0.0</span>%)
+                                    </td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0; color: #c0392b;">Storage Cost:</td>
+                                    <td style="text-align: right; font-weight: bold; color: #c0392b;">-$<span
+                                            id="rat-storage-cost">0.00</span></td>
+                                </tr>
+                                <tr style="border-bottom: 2px solid #3498db;">
+                                    <td style="padding: 8px 0; font-weight: bold;">Net Benefit of Holding:</td>
+                                    <td style="text-align: right; font-weight: bold; font-size: 1.05rem;"
+                                        id="rat-net-benefit-cell">
+                                        $<span id="rat-net-benefit">0.00</span> (<span
+                                            id="rat-net-benefit-pct">0.0</span>%)
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px 0; color: #27ae60;">Risk-Free Return (if sell now):</td>
+                                    <td style="text-align: right; font-weight: bold; color: #27ae60;">
+                                        $<span id="rat-rf-return">0.00</span> (<span id="rat-rf-return-pct">0.0</span>%)
+                                    </td>
+                                </tr>
+                            </table>
                         </div>
-                        <div class="metric-card">
-                            <div class="metric-val" id="var-value">$0.00</div>
-                            <div class="metric-label">VaR (Worst Case Limit)</div>
-                        </div>
+
+
+
+
                     </div>
+
+
 
                     <!-- Charts -->
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-top:20px;">
                         <div>
-                            <h4>Simulated Future Price Distribution</h4>
+                            <h4>Simulated Terminal Coffee Prices (Monte Carlo)</h4>
                             <canvas id="simChart"></canvas>
                         </div>
                         <div>
@@ -417,20 +475,60 @@
                     return;
                 }
 
-                // Populating Data
+                // Populating Recommendation
                 const rec = result.recommendation;
+                document.getElementById('rec-min').innerText = rec.recommended_range.min_sell.toFixed(1);
+                document.getElementById('rec-max').innerText = rec.recommended_range.max_sell.toFixed(1);
                 document.getElementById('rec-pct').innerText = rec.recommended_sell_percentage.toFixed(1);
-                document.getElementById('store-pct').innerText = (100 - rec.recommended_sell_percentage).toFixed(1);
+                document.getElementById('store-pct').innerText = rec.hold_percentage.toFixed(1);
                 document.getElementById('rec-days').innerText = payload.storage_duration;
 
-                document.getElementById('exp-wealth').innerText = '$' + rec.expected_total_wealth.toFixed(2);
-                document.getElementById('var-value').innerText = '$' + rec.var_value.toFixed(2);
+
+
+
+
+
+
+
+                // Decision Rationale
+                const rat = rec.decision_rationale;
+                document.getElementById('rat-days').innerText = rat.days;
+                document.getElementById('rat-current-price').innerText = rat.current_price.toFixed(4);
+                document.getElementById('rat-terminal-price').innerText = rat.mean_terminal_price.toFixed(4);
+                document.getElementById('rat-price-change').innerText = Math.abs(rat.expected_price_change).toFixed(4);
+                document.getElementById('rat-price-change-pct').innerText = rat.expected_price_change_pct.toFixed(2);
+                document.getElementById('rat-storage-cost').innerText = rat.total_storage_cost.toFixed(4);
+                document.getElementById('rat-net-benefit').innerText = rat.net_benefit_holding.toFixed(4);
+                document.getElementById('rat-net-benefit-pct').innerText = rat.net_benefit_holding_pct.toFixed(2);
+                document.getElementById('rat-rf-return').innerText = rat.risk_free_return.toFixed(4);
+                document.getElementById('rat-rf-return-pct').innerText = rat.risk_free_return_pct.toFixed(2);
+
+                // Color code price change and net benefit
+                const priceChangeCell = document.getElementById('rat-price-change-cell');
+                const netBenefitCell = document.getElementById('rat-net-benefit-cell');
+
+                if (rat.expected_price_change < 0) {
+                    priceChangeCell.style.color = '#c0392b';
+                    document.getElementById('rat-price-change').textContent = rat.expected_price_change.toFixed(4);
+                } else {
+                    priceChangeCell.style.color = '#27ae60';
+                }
+
+                if (rat.net_benefit_holding < 0) {
+                    netBenefitCell.style.color = '#c0392b';
+                } else {
+                    netBenefitCell.style.color = '#27ae60';
+                }
+
+
+
+
 
                 // Render Simulation Chart (Histogram)
-                renderSimChart(result.charts.histogram);
+                renderSimChart(result.charts.histogram, result.simulation_stats);
 
                 // Render Optimization Chart
-                renderOptChart(result.charts.optimization_curve);
+                renderOptChart(result.charts.optimization_curve, rec.recommended_sell_percentage);
 
                 // Show UI
                 document.getElementById('loading').style.display = 'none';
@@ -446,7 +544,7 @@
         let simChartInstance = null;
         let optChartInstance = null;
 
-        function renderSimChart(data) {
+        function renderSimChart(data, stats) {
             const ctx = document.getElementById('simChart').getContext('2d');
             if (simChartInstance) simChartInstance.destroy();
 
@@ -466,17 +564,33 @@
                 },
                 options: {
                     responsive: true,
-                    plugins: { legend: { display: false } },
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: `Mean: $${stats.mean_terminal_price.toFixed(2)} | Median: $${stats.median_terminal_price.toFixed(2)}`,
+                            font: { size: 11 }
+                        }
+                    },
                     scales: {
-                        x: { title: { display: true, text: 'Future Price ($)' } }
+                        x: {
+                            title: { display: true, text: 'Future Price ($)' },
+                            ticks: { maxRotation: 45, minRotation: 45 }
+                        },
+                        y: {
+                            title: { display: true, text: 'Frequency' }
+                        }
                     }
                 }
             });
         }
 
-        function renderOptChart(data) {
+        function renderOptChart(data, optimalX) {
             const ctx = document.getElementById('optChart').getContext('2d');
             if (optChartInstance) optChartInstance.destroy();
+
+            // Find optimal point index
+            const optimalIndex = data.x.findIndex(x => Math.abs(x - optimalX) < 0.1);
 
             optChartInstance = new Chart(ctx, {
                 type: 'line',
@@ -485,18 +599,23 @@
                     datasets: [
                         {
                             label: 'Expected Wealth',
-                            data: data.profit,
+                            data: data.expected_wealth,
                             borderColor: '#27ae60', // Green
+                            backgroundColor: 'rgba(39, 174, 96, 0.1)',
                             yAxisID: 'y',
-                            tension: 0.4
+                            tension: 0.4,
+                            pointRadius: data.x.map((_, i) => i === optimalIndex ? 6 : 0),
+                            pointBackgroundColor: data.x.map((_, i) => i === optimalIndex ? '#e74c3c' : '#27ae60')
                         },
                         {
-                            label: 'VaR (Downside Risk)',
-                            data: data.var,
+                            label: 'Strategy VaR (Risk)',
+                            data: data.strategy_var,
                             borderColor: '#c0392b', // Red
+                            backgroundColor: 'rgba(192, 57, 43, 0.1)',
                             yAxisID: 'y1',
                             borderDash: [5, 5],
-                            tension: 0.4
+                            tension: 0.4,
+                            pointRadius: 0
                         }
                     ]
                 },
@@ -506,19 +625,42 @@
                         mode: 'index',
                         intersect: false,
                     },
+                    plugins: {
+                        legend: { display: true, position: 'top' },
+                        title: {
+                            display: true,
+                            text: `Optimal: Sell ${optimalX.toFixed(1)}% (marked with red dot)`,
+                            font: { size: 11 }
+                        },
+                        annotation: {
+                            annotations: optimalIndex >= 0 ? [{
+                                type: 'line',
+                                xMin: optimalIndex,
+                                xMax: optimalIndex,
+                                borderColor: 'rgba(231, 76, 60, 0.5)',
+                                borderWidth: 2,
+                                borderDash: [2, 2]
+                            }] : []
+                        }
+                    },
                     scales: {
+                        x: {
+                            title: { display: true, text: 'Sell Percentage (%)' }
+                        },
                         y: {
                             type: 'linear',
                             display: true,
                             position: 'left',
-                            title: { display: true, text: 'Exp. Wealth ($)' }
+                            title: { display: true, text: 'Expected Wealth ($)', color: '#27ae60' },
+                            ticks: { color: '#27ae60' }
                         },
                         y1: {
                             type: 'linear',
                             display: true,
                             position: 'right',
                             grid: { drawOnChartArea: false },
-                            title: { display: true, text: 'VaR ($)' }
+                            title: { display: true, text: 'Strategy VaR ($)', color: '#c0392b' },
+                            ticks: { color: '#c0392b' }
                         }
                     }
                 }
