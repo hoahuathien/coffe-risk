@@ -76,66 +76,103 @@ def get_history():
 @app.route('/update')
 def update_data():
     try:
+        from bs4 import BeautifulSoup
         LB_TO_KG = 0.45359237
-        with open('data.json', 'r') as f:
-            raw_data = json.load(f)
+        
+        with open('data.html', 'r', encoding='utf-8') as f:
+            html_content = f.read()
             
-            data = raw_data["chart"]["result"][0]
+        soup = BeautifulSoup(html_content, 'html.parser')
+        table = soup.find('table', class_='yf-1m2i7s2')
+        if not table:
+            table = soup.find('table')
+            
+        if not table:
+            raise ValueError("No data table found in data.html")
+            
+        rows = table.find('tbody').find_all('tr')
+        
+        conn = sqlite3.connect("coffee.db")
+        cur = conn.cursor()
+        
+        # Clear raw_prices so we don't accumulate duplicates indefinitely, 
+        # or we could just insert them. We'll use DELETE.
+        cur.execute("DELETE FROM raw_prices")
 
-            timestamps = data["timestamp"]
-            quote = data["indicators"]["quote"][0]
-            adjclose = data["indicators"]["adjclose"][0]["adjclose"]
+        for row in rows:
+            cols = row.find_all('td')
+            if len(cols) < 5:
+                continue
+            
+            date_text = cols[0].get_text(strip=True)
+            open_text = cols[1].get_text(strip=True)
+            high_text = cols[2].get_text(strip=True)
+            low_text = cols[3].get_text(strip=True)
+            close_text = cols[4].get_text(strip=True)
+            adjclose_text = cols[5].get_text(strip=True) if len(cols) > 5 else close_text
+            volume_text = cols[6].get_text(strip=True) if len(cols) > 6 else "0"
+            
+            try:
+                dt = datetime.strptime(date_text, '%b %d, %Y')
+                date_str = dt.strftime('%Y-%m-%d')
+                ts = int(dt.timestamp())
+                
+                open_price = float(open_text.replace(',', '')) if open_text != '-' else None
+                high_price = float(high_text.replace(',', '')) if high_text != '-' else None
+                low_price = float(low_text.replace(',', '')) if low_text != '-' else None
+                close_price = float(close_text.replace(',', '')) if close_text != '-' else None
+                adjclose_price = float(adjclose_text.replace(',', '')) if adjclose_text != '-' else None
 
-            conn = sqlite3.connect("coffee.db")
-            cur = conn.cursor()
-
-            for i, ts in enumerate(timestamps):
-                if quote["close"][i] is None:
-                    continue  # skip non-trading days
-
-                date = datetime.utcfromtimestamp(ts).strftime("%Y-%m-%d")
+                volume_text = volume_text.replace(',', '')
+                volume = int(volume_text) if volume_text != '-' else 0
+                
+                if close_price is None:
+                    continue
 
                 cur.execute("""
                     INSERT INTO raw_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     "KC=F",
-                    date,
+                    date_str,
                     ts,
-                    quote["open"][i],
-                    quote["high"][i],
-                    quote["low"][i],
-                    quote["close"][i],
-                    adjclose[i],
-                    quote["volume"][i],
+                    open_price,
+                    high_price,
+                    low_price,
+                    close_price,
+                    adjclose_price,
+                    volume,
                     "yahoo_finance",
                     "USX"
                 ))
+            except ValueError:
+                continue
 
-                cur.execute("""
-                    SELECT date, close, volume
-                    FROM raw_prices
-                    WHERE close IS NOT NULL
-                    ORDER BY date
-                """)
+        cur.execute("""
+            SELECT date, close, volume
+            FROM raw_prices
+            WHERE close IS NOT NULL
+            ORDER BY date
+        """)
 
-                rows = cur.fetchall()
+        db_rows = cur.fetchall()
 
-                for date, close_usx, volume in rows:
-                    # Convert USX (cents/lb) → USD/kg
-                    close_usd_per_kg = (close_usx / 100) / LB_TO_KG
+        for date_str, close_usx, volume in db_rows:
+            # Convert USX (cents/lb) → USD/kg
+            close_usd_per_kg = (close_usx / 100) / LB_TO_KG
 
-                    cur.execute("""
-                        INSERT OR REPLACE INTO daily_prices (date, close, volume)
-                        VALUES (?, ?, ?)
-                    """, (
-                        date,
-                        round(close_usd_per_kg, 6),
-                        volume
-                    ))
-            conn.commit()
-            conn.close()
+            cur.execute("""
+                INSERT OR REPLACE INTO daily_prices (date, close, volume)
+                VALUES (?, ?, ?)
+            """, (
+                date_str,
+                round(close_usd_per_kg, 6),
+                volume
+            ))
+            
+        conn.commit()
+        conn.close()
         
-        return jsonify({'status': 'success', 'message': 'Data updated successfully'}), 200  
+        return jsonify({'status': 'success', 'message': 'Data updated successfully from HTML'}), 200  
     except Exception as e:
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
@@ -151,8 +188,17 @@ def analyze():
         loss_tolerance_pct = float(data["loss_tolerance"]) / 100
         risk_tolerance = data["risk_tolerance"]
 
+        start_date = data.get("date_from")
+        end_date = data.get("date_to")
+        if not start_date: start_date = None
+        if not end_date: end_date = None
+
         # Load processed USD/kg data
-        df = get_historical_prices(years=1)
+        df = get_historical_prices(years=1, start_date=start_date, end_date=end_date)
+        
+        if df.empty:
+            raise ValueError("No historical price data available for the given date range.")
+
         mu, sigma = calculate_stats(df)
 
         # Monte Carlo

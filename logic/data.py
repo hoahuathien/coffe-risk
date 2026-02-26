@@ -247,7 +247,7 @@ def generate_mock_data(days=365*4):
     print(f"Generated {len(data_entries)} mock records.")
     return True
 
-def get_historical_prices(years=4):
+def get_historical_prices(years=4, start_date=None, end_date=None):
     """
     Retrieves historical prices from SQLite. 
     If data is stale (older than 1 day) or empty, triggers a fetch.
@@ -281,9 +281,24 @@ def get_historical_prices(years=4):
                 generate_mock_data()
     
     # Query data
-    start_date = (datetime.now() - timedelta(days=years*365)).strftime('%Y-%m-%d')
-    query = 'SELECT date, close FROM daily_prices WHERE date >= ? ORDER BY date ASC'
-    df = pd.read_sql(query, conn, params=(start_date,))
+    query = 'SELECT date, close FROM daily_prices WHERE 1=1'
+    params = []
+    
+    if start_date:
+        query += ' AND date >= ?'
+        params.append(start_date)
+    else:
+        calc_start = (datetime.now() - timedelta(days=years*365)).strftime('%Y-%m-%d')
+        query += ' AND date >= ?'
+        params.append(calc_start)
+        
+    if end_date:
+        query += ' AND date <= ?'
+        params.append(end_date)
+        
+    query += ' ORDER BY date ASC'
+    
+    df = pd.read_sql(query, conn, params=tuple(params))
     conn.close()
     
     # Convert date to datetime

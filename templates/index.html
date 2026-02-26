@@ -221,6 +221,17 @@
             <div class="panel">
                 <h3>Parameters</h3>
                 <form id="analysisForm">
+                    <div class="form-group" style="display: flex; gap: 10px;">
+                        <div style="flex: 1;">
+                            <label>Date From</label>
+                            <input type="date" id="model_date_from">
+                        </div>
+                        <div style="flex: 1;">
+                            <label>Date To</label>
+                            <input type="date" id="model_date_to">
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>Current Price ($)</label>
                         <input type="number" id="current_price" step="any" value="{{ latest_price }}" required>
@@ -457,7 +468,9 @@
                 storage_duration: document.getElementById('storage_duration').value,
                 interest_rate: document.getElementById('interest_rate').value,
                 risk_tolerance: document.getElementById('risk_tolerance').value,
-                loss_tolerance: document.getElementById('loss_tolerance').value
+                loss_tolerance: document.getElementById('loss_tolerance').value,
+                date_from: document.getElementById('model_date_from').value,
+                date_to: document.getElementById('model_date_to').value
             };
 
             try {
