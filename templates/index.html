@@ -187,6 +187,7 @@
         /* Slider styling */
         input[type=range] {
             -webkit-appearance: none;
+            appearance: none;
             width: 100%;
             background: transparent;
         }
@@ -348,52 +349,103 @@
                             🤔 Why This Recommendation?
                         </h4>
 
-                        <!-- Cost-Benefit Analysis -->
+                        <!-- Recommendation Breakdown -->
                         <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-                            <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📊 Cost-Benefit Analysis
-                                (per unit over <span id="rat-days">30</span> days):</strong>
+                            <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📊 Optimal Strategy
+                                Breakdown (<span id="rat-opt-sell">0</span>% Sell):</strong>
+                            <p style="font-size: 0.85rem; color: #555; margin-bottom: 15px;">
+                                Below is the mathematical breakdown of why <strong><span
+                                        id="rat-opt-sell-inline">0</span>% Sell</strong> was selected as the optimal
+                                strategy.
+                            </p>
                             <table style="width: 100%; font-size: 0.9rem; border-collapse: collapse;">
                                 <tr style="border-bottom: 1px solid #dee2e6;">
-                                    <td style="padding: 6px 0;">Current Price:</td>
-                                    <td style="text-align: right; font-weight: bold;">$<span
-                                            id="rat-current-price">0.00</span></td>
-                                </tr>
-                                <tr style="border-bottom: 1px solid #dee2e6;">
-                                    <td style="padding: 6px 0;">Expected Terminal Price:</td>
-                                    <td style="text-align: right; font-weight: bold;">$<span
+                                    <td style="padding: 6px 0;"><strong>Expected Terminal Price:</strong><br /><span
+                                            style="font-size:0.8rem; color:#777;">Average simulated market price after
+                                            <span id="rat-days">30</span> days.</span></td>
+                                    <td style="text-align: right; font-weight: bold; vertical-align: top;">$<span
                                             id="rat-terminal-price">0.00</span></td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #dee2e6;">
-                                    <td style="padding: 6px 0; padding-left: 15px;">→ Expected Price Change:</td>
-                                    <td style="text-align: right; font-weight: bold;" id="rat-price-change-cell">
-                                        $<span id="rat-price-change">0.00</span> (<span
-                                            id="rat-price-change-pct">0.0</span>%)
-                                    </td>
+                                    <td style="padding: 6px 0;"><strong>Expected Wealth:</strong><br /><span
+                                            style="font-size:0.8rem; color:#777;" id="rat-formula-wealth">The
+                                            mathematical expectation of the
+                                            portfolio value at maturity.</span></td>
+                                    <td
+                                        style="text-align: right; font-weight: bold; vertical-align: top; color: #27ae60;">
+                                        $<span id="rat-opt-wealth">0.00</span></td>
                                 </tr>
                                 <tr style="border-bottom: 1px solid #dee2e6;">
-                                    <td style="padding: 6px 0; color: #c0392b;">Storage Cost:</td>
-                                    <td style="text-align: right; font-weight: bold; color: #c0392b;">-$<span
-                                            id="rat-storage-cost">0.00</span></td>
+                                    <td style="padding: 6px 0;"><strong>Baseline (Safe Wealth):</strong><br /><span
+                                            style="font-size:0.8rem; color:#777;" id="rat-formula-baseline">Guaranteed
+                                            wealth if 100% was sold
+                                            today earning interest.</span></td>
+                                    <td style="text-align: right; font-weight: bold; vertical-align: top;">$<span
+                                            id="rat-opt-baseline">0.00</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0;"><strong>CVaR (Risk):</strong><br /><span
+                                            style="font-size:0.8rem; color:#777;" id="rat-formula-cvar">Average
+                                            portfolio value in the
+                                            worst-case threshold scenarios.</span></td>
+                                    <td
+                                        style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
+                                        $<span id="rat-opt-cvar">0.00</span></td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                    <td style="padding: 6px 0;"><strong>Penalty Value:</strong><br /><span
+                                            style="font-size:0.8rem; color:#777;" id="rat-formula-penalty">The negative
+                                            score multiplier: Lambda
+                                            × Max(0, Baseline - CVaR).</span></td>
+                                    <td
+                                        style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
+                                        -$<span id="rat-opt-penalty">0.00</span></td>
                                 </tr>
                                 <tr style="border-bottom: 2px solid #3498db;">
-                                    <td style="padding: 8px 0; font-weight: bold;">Net Benefit of Holding:</td>
-                                    <td style="text-align: right; font-weight: bold; font-size: 1.05rem;"
-                                        id="rat-net-benefit-cell">
-                                        $<span id="rat-net-benefit">0.00</span> (<span
-                                            id="rat-net-benefit-pct">0.0</span>%)
+                                    <td style="padding: 8px 0; font-weight: bold;">Total Score:<br /><span
+                                            style="font-size:0.8rem; color:#777; font-weight: normal;"
+                                            id="rat-formula-score">Expected Wealth - Penalty Value</span>
                                     </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding: 8px 0; color: #27ae60;">Risk-Free Return (if sell now):</td>
-                                    <td style="text-align: right; font-weight: bold; color: #27ae60;">
-                                        $<span id="rat-rf-return">0.00</span> (<span id="rat-rf-return-pct">0.0</span>%)
+                                    <td style="text-align: right; font-weight: bold; font-size: 1.05rem;">
+                                        <span id="rat-opt-score">0.00</span>
                                     </td>
                                 </tr>
                             </table>
                         </div>
 
+                        <!-- Add new Comparison Section -->
+                        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-top: 15px;">
+                            <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📐 Strategy
+                                Comparison:</strong>
+                            <p style="font-size: 0.85rem; color: #555; margin-bottom: 10px;">
+                                Strategies are scored using a Mean-CVaR Utility function:
+                                <br /><code>Score = Expected Wealth - (Lambda * CVaR Penalty)</code>
+                                <br /><code>CVaR Penalty = Max(0, Safe Wealth - Strategy CVaR)</code>
+                                <br />Your selected Risk Tolerance sets the <strong>Lambda</strong> penalty parameter to
+                                <strong><span id="stat-lambda">0</span></strong>.
+                            </p>
 
-
+                            <table
+                                style="width: 100%; font-size: 0.85rem; border-collapse: collapse; text-align: center;">
+                                <thead>
+                                    <tr style="border-bottom: 2px solid #ccc;">
+                                        <th style="padding: 5px;">Sell %</th>
+                                        <th style="padding: 5px;">Exp. Wealth</th>
+                                        <th style="padding: 5px;">CVaR</th>
+                                        <th style="padding: 5px;">Baseline - CVaR</th>
+                                        <th style="padding: 5px;">Penalty Value</th>
+                                        <th style="padding: 5px;">Total Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="strategy-comparison-body">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                            <p style="font-size: 0.8rem; color: #7f8c8d; margin-top: 5px;">
+                                * Strategies that violate your Max Loss Tolerance are marked with ⚠️ and heavily
+                                penalized to prevent recommendation.
+                            </p>
+                        </div>
 
                     </div>
 
@@ -504,39 +556,74 @@
 
 
                 // Decision Rationale
+                // Decision Rationale Optimal Breakdown
                 const rat = rec.decision_rationale;
+                const opt = rat.optimal_strategy;
+
+                document.getElementById('rat-opt-sell').innerText = rec.recommended_sell_percentage.toFixed(1);
+                document.getElementById('rat-opt-sell-inline').innerText = rec.recommended_sell_percentage.toFixed(1);
                 document.getElementById('rat-days').innerText = rat.days;
-                document.getElementById('rat-current-price').innerText = rat.current_price.toFixed(4);
-                document.getElementById('rat-terminal-price').innerText = rat.mean_terminal_price.toFixed(4);
-                document.getElementById('rat-price-change').innerText = Math.abs(rat.expected_price_change).toFixed(4);
-                document.getElementById('rat-price-change-pct').innerText = rat.expected_price_change_pct.toFixed(2);
-                document.getElementById('rat-storage-cost').innerText = rat.total_storage_cost.toFixed(4);
-                document.getElementById('rat-net-benefit').innerText = rat.net_benefit_holding.toFixed(4);
-                document.getElementById('rat-net-benefit-pct').innerText = rat.net_benefit_holding_pct.toFixed(2);
-                document.getElementById('rat-rf-return').innerText = rat.risk_free_return.toFixed(4);
-                document.getElementById('rat-rf-return-pct').innerText = rat.risk_free_return_pct.toFixed(2);
 
-                // Color code price change and net benefit
-                const priceChangeCell = document.getElementById('rat-price-change-cell');
-                const netBenefitCell = document.getElementById('rat-net-benefit-cell');
+                document.getElementById('rat-terminal-price').innerText = opt.expected_terminal_price.toFixed(4);
+                document.getElementById('rat-opt-wealth').innerText = opt.expected_wealth.toFixed(4);
+                document.getElementById('rat-opt-baseline').innerText = opt.baseline.toFixed(4);
+                document.getElementById('rat-opt-cvar').innerText = opt.cvar.toFixed(4);
 
-                if (rat.expected_price_change < 0) {
-                    priceChangeCell.style.color = '#c0392b';
-                    document.getElementById('rat-price-change').textContent = rat.expected_price_change.toFixed(4);
-                } else {
-                    priceChangeCell.style.color = '#27ae60';
-                }
+                const penalty_val = rec.lambda_risk * opt.cvar_penalty;
+                document.getElementById('rat-opt-penalty').innerText = penalty_val.toFixed(4);
+                document.getElementById('rat-opt-score').innerText = opt.score.toFixed(4);
 
-                if (rat.net_benefit_holding < 0) {
-                    netBenefitCell.style.color = '#c0392b';
-                } else {
-                    netBenefitCell.style.color = '#27ae60';
-                }
+                // Populate Formula Strings
+                const sell_pct_val = rec.recommended_sell_percentage;
 
+                // Wealth = (Sell % * Cash) + (Hold % * Inventory) - Storage
+                const cash = rec.wealth_breakdown.cash_from_sale;
+                const inv = rec.wealth_breakdown.inventory_value;
+                const storage = rec.wealth_breakdown.storage_cost;
+                document.getElementById('rat-formula-wealth').innerHTML =
+                    `[ Cash Sold ($${cash.toFixed(4)}) + Held Inventory Value ($${inv.toFixed(4)}) ] - Storage Cost ($${storage.toFixed(4)})`;
 
+                // Baseline = Current Price * (1 + Risk Free Rate)
+                document.getElementById('rat-formula-baseline').innerHTML =
+                    `Current Price ($${rat.current_price.toFixed(4)}) × (1 + Risk-Free Rate (${rat.risk_free_return_pct.toFixed(2)}% over ${rat.days}d))`;
 
+                // CVaR
+                const bottomPercent = 100 - rec.confidence;
+                document.getElementById('rat-formula-cvar').innerHTML =
+                    `Mean of the worst ${bottomPercent}% of Monte Carlo simulated portfolio values`;
 
+                // Penalty Value = Lambda * Max(0, Baseline - CVaR)
+                document.getElementById('rat-formula-penalty').innerHTML =
+                    `Lambda (${rec.lambda_risk.toFixed(2)}) × <em>Max</em>(0, Baseline ($${opt.baseline.toFixed(4)}) - CVaR ($${opt.cvar.toFixed(4)}))`;
 
+                // Total Score
+                document.getElementById('rat-formula-score').innerHTML =
+                    `Expected Wealth ($${opt.expected_wealth.toFixed(4)}) - Penalty Value ($${penalty_val.toFixed(4)})`;
+
+                // Populate Strategy Comparison Table
+                document.getElementById('stat-lambda').innerText = rec.lambda_risk.toFixed(2);
+
+                const tbody = document.getElementById('strategy-comparison-body');
+                tbody.innerHTML = '';
+
+                rat.top_strategies.forEach(strat => {
+                    const penalty_val = rec.lambda_risk * strat.cvar_penalty;
+                    const isViolated = strat.exceeds_tolerance ? '⚠️' : '';
+
+                    const row = document.createElement('tr');
+                    row.style.borderBottom = '1px solid #eee';
+                    if (!strat.feasible) row.style.opacity = '0.6';
+
+                    row.innerHTML = `
+                        <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
+                        <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
+                        <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)}</td>
+                        <td style="padding: 6px;">$${strat.cvar_penalty.toFixed(4)}</td>
+                        <td style="padding: 6px; color: #c0392b;">-$${penalty_val.toFixed(4)}</td>
+                        <td style="padding: 6px; font-weight: bold;">${strat.score.toFixed(4)} ${isViolated}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
                 // Render Simulation Chart (Histogram)
                 renderSimChart(result.charts.histogram, result.simulation_stats);
 
@@ -621,8 +708,8 @@
                             pointBackgroundColor: data.x.map((_, i) => i === optimalIndex ? '#e74c3c' : '#27ae60')
                         },
                         {
-                            label: 'Strategy VaR (Risk)',
-                            data: data.strategy_var,
+                            label: 'Worst Case CVaR',
+                            data: data.cvar,
                             borderColor: '#c0392b', // Red
                             backgroundColor: 'rgba(192, 57, 43, 0.1)',
                             yAxisID: 'y1',

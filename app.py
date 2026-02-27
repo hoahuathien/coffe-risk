@@ -194,7 +194,7 @@ def analyze():
         if not end_date: end_date = None
 
         # Load processed USD/kg data
-        df = get_historical_prices(years=1, start_date=start_date, end_date=end_date)
+        df = get_historical_prices(years=4, start_date=start_date, end_date=end_date)
         
         if df.empty:
             raise ValueError("No historical price data available for the given date range.")
@@ -271,7 +271,7 @@ def analyze():
                 "optimization_curve": {
                     "x": [d["x"] * 100 for d in result["debug_grid"]],
                     "expected_wealth": [d["expected_wealth"] for d in result["debug_grid"]],
-                    "strategy_var": [d["strategy_var"] for d in result["debug_grid"]],  # Changed from var
+                    "cvar": [d["cvar"] for d in result["debug_grid"]],
                     "feasible": [d["feasible"] for d in result["debug_grid"]],
                     # Wealth breakdown components for each x
                     "cash_component": [d["cash_component"] for d in result["debug_grid"]],

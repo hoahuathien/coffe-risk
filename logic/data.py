@@ -255,31 +255,6 @@ def get_historical_prices(years=4, start_date=None, end_date=None):
     init_db()
     conn = get_db_connection()
     
-    # Check latest date
-    cursor = conn.execute('SELECT MAX(date) as last_date FROM daily_prices')
-    result = cursor.fetchone()
-    last_date_str = result['last_date']
-    
-    should_update = False
-    if not last_date_str:
-        should_update = True
-    else:
-        last_date = datetime.strptime(last_date_str, '%Y-%m-%d')
-        if datetime.now() - last_date > timedelta(days=1):
-            should_update = True
-    
-    if should_update:
-        print("Local data is stale or empty. Updating...")
-        success = fetch_and_store_data()
-        if not success:
-            print("Warning: Live update failed. Checking for existing data...")
-            # If we still have no data, generate mock data
-            cursor = conn.execute('SELECT COUNT(*) as count FROM daily_prices')
-            count = cursor.fetchone()['count']
-            if count == 0:
-                print("No existing data found. Generating MOCK data for demonstration.")
-                generate_mock_data()
-    
     # Query data
     query = 'SELECT date, close FROM daily_prices WHERE 1=1'
     params = []
