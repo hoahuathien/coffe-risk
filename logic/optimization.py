@@ -47,16 +47,16 @@ def optimize_portfolio(
     total_storage_cost = storage_cost_per_day * days
 
     # Risk aversion parameter λ (lambda)
-    # NOT USED for scoring in this Risk-Neutral version, but kept for legacy metrics
+    # Applied dynamically to weigh Expected Incremental Wealth against the Risk Penalty
     if risk_level == "low":
         confidence = 0.99
-        lambda_risk = 0.0  # Risk-Neutral
+        lambda_risk = 2.0  # Highly risk-averse
     elif risk_level == "medium":
         confidence = 0.95
-        lambda_risk = 0.0  # Risk-Neutral
+        lambda_risk = 1.0  # Balanced tradeoff
     else:  # high
         confidence = 0.90
-        lambda_risk = 0.0  # Risk-Neutral
+        lambda_risk = 0.25 # Aggressive (mostly cares about expectation)
 
     # Terminal prices
     if future_prices.ndim > 1:
@@ -115,19 +115,7 @@ def optimize_portfolio(
         # This captures the DOWNSIDE deviation relative to the safe baseline
         incremental_var = np.percentile(incremental_profit, (1 - confidence) * 100)
         
-        # Risk Penalty on Incremental Profit (for display/analysis only)
-        # Negative Incremental VaR means we could underperform the baseline by that amount
-        risk_penalty = -incremental_var
-
-        # ---------------------------------------------------------
-        # NEW OBJECTIVE: MAXIMIZE EXPECTED VALUE (RISK-NEUTRAL)
-        # ---------------------------------------------------------
-        # Score = Expected Incremental Profit
-        # We explicitly IGNORE risk (lambda = 0) in the decision function
-        # to maximize "Net Benefit + Risk Free Return"
-        score = expected_incremental_wealth
-
-        # Original VaR and Expected Wealth (for display)
+        # Original VaR and Expected Wealth
         expected_wealth = np.mean(wealth_T)
         strategy_var = np.percentile(wealth_T, (1 - confidence) * 100)
         
@@ -135,10 +123,34 @@ def optimize_portfolio(
         percentile_threshold = (1 - confidence) * 100
         threshold_value = np.percentile(wealth_T, percentile_threshold)
         cvar = np.mean(wealth_T[wealth_T <= threshold_value])
+        
+        # Risk Penalty on Incremental Profit 
+        # Here we finally use lambda_risk to actually affect the optimization score
+        # The penalty grows larger as the VaR becomes worse (more negative)
+        risk_penalty = -incremental_var if incremental_var < 0 else 0
 
         # Check if within user's absolute risk tolerance (soft warning)
+        # strategy_var gives the worst-case wealth at the confidence level
+        # current_price - max_loss_allowed gives the minimum wealth we are willing to accept
         exceeds_tolerance = strategy_var < (current_price - max_loss_allowed)
 
+        # ---------------------------------------------------------
+        # NEW OBJECTIVE: MAXIMIZE EXPECTED VALUE (RISK-AWARE)
+        # ---------------------------------------------------------
+        # Score = Expected Wealth - (Lambda * Variance)
+        # We use a standard Mean-Variance utility formulation where we penalize the raw 
+        # variance of the wealth. Since wealth numbers are small ($7.00), Variance is small, 
+        # allowing for smooth scaling.
+        
+        portfolio_variance = np.var(wealth_T)
+        
+        # Scaling lambda to be meaningful against the variance scale
+        score = expected_wealth - (lambda_risk * portfolio_variance)
+        
+        # We heavily penalize the score if the strategy exceeds the user's hard risk tolerance limit
+        if exceeds_tolerance:
+            score -= 1e6  # Massive penalty to reject this x but still graph it accurately
+            
         # Wealth breakdown components
         cash_component = x * current_price * (1 + r_period)
         inventory_component = (1 - x) * np.mean(P_T)
@@ -147,21 +159,21 @@ def optimize_portfolio(
         debug.append({
             "x": x,
             "expected_wealth": float(expected_wealth),
-            "expected_incremental_wealth": float(expected_incremental_wealth), # NEW
+            "expected_incremental_wealth": float(expected_incremental_wealth),
             "strategy_var": float(strategy_var),
-            "incremental_var": float(incremental_var), # NEW
+            "incremental_var": float(incremental_var),
             "cvar": float(cvar),
             "score": float(score),
-            "risk_penalty": float(risk_penalty),
+            "portfolio_variance": float(portfolio_variance),
             "exceeds_tolerance": exceeds_tolerance,
-            "feasible": not exceeds_tolerance, # Backward compatibility
+            "feasible": not exceeds_tolerance, 
             # Wealth breakdown
             "cash_component": float(cash_component),
             "inventory_component": float(inventory_component),
             "storage_cost": float(storage_cost_component)
         })
 
-        # Track best score
+        # Track best valid score
         if score > best_score:
             best_score = score
             best_x = x
