@@ -50,10 +50,10 @@ def optimize_portfolio(
     # Applied dynamically to weigh Expected Incremental Wealth against the CVaR Penalty
     if risk_level == "low":
         confidence = 0.99
-        lambda_risk = 1.0  # Highly risk-averse
+        lambda_risk = 0.8  # Highly risk-averse
     elif risk_level == "medium":
         confidence = 0.95
-        lambda_risk = 0.3  # Balanced tradeoff
+        lambda_risk = 0.25  # Balanced tradeoff
     else:  # high
         confidence = 0.90
         lambda_risk = 0.05 # Aggressive (mostly cares about expectation)
@@ -133,9 +133,8 @@ def optimize_portfolio(
         
         score = expected_wealth - (lambda_risk * cvar_penalty)
         
-        # We heavily penalize the score if the strategy exceeds the user's hard loss tolerance rule
-        if exceeds_tolerance:
-            score -= 1e6  # Massive penalty to reject this x but still graph it accurately
+        # Internal ranking score with massive penalty to reject this x
+        ranking_score = score - 1e6 if exceeds_tolerance else score
             
         # Wealth breakdown components
         cash_component = x * current_price * (1 + r_period)
@@ -158,8 +157,9 @@ def optimize_portfolio(
         })
 
         # Track best valid score
-        if score > best_score:
-            best_score = score
+        if ranking_score > best_score:
+            best_score = ranking_score
+            best_real_score = score
             best_x = x
             best_expected_wealth = expected_wealth
             best_cvar = cvar
@@ -205,8 +205,8 @@ def optimize_portfolio(
     net_benefit_per_unit = expected_price_change - total_storage_cost
     net_benefit_pct = (net_benefit_per_unit / current_price) * 100
     
-    # Top 3 strategies by score for comparison
-    top_strategies = sorted(debug, key=lambda d: d["score"], reverse=True)[:5]
+    # All strategies logic
+    all_strategies = sorted(debug, key=lambda d: d["x"])
     top_strategies_summary = [{
         "sell_pct": round(d["x"] * 100, 1),
         "expected_wealth": d["expected_wealth"],
@@ -215,7 +215,7 @@ def optimize_portfolio(
         "feasible": d["feasible"],
         "score": d["score"],
         "exceeds_tolerance": d["exceeds_tolerance"]
-    } for d in top_strategies]
+    } for d in all_strategies]
 
     return {
         # RECOMMENDED RANGE (not single point!)
@@ -228,7 +228,7 @@ def optimize_portfolio(
         "hold_percentage": round((1 - best_x) * 100, 1),
         "expected_total_wealth": round(best_expected_wealth, 4),
         "expected_excess_vs_sell_all": round(best_expected_excess, 4),
-        "optimal_score": round(best_score, 4),
+        "optimal_score": round(best_real_score, 4),
         
         # THREE DISTINCT RISK METRICS
         "market_var": round(market_var, 4),
@@ -272,7 +272,7 @@ def optimize_portfolio(
                 "expected_incremental_wealth": round(best_expected_incremental_wealth, 4),
                 "cvar": round(best_cvar, 4),
                 "cvar_penalty": round(best_cvar_penalty, 4),
-                "score": round(best_score, 4),
+                "score": round(best_real_score, 4),
                 "baseline": round(safe_wealth_T, 4)
             }
         },

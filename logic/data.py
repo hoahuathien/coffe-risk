@@ -272,7 +272,7 @@ def get_historical_prices(years=4, start_date=None, end_date=None):
         params.append(end_date)
         
     query += ' ORDER BY date ASC'
-    
+    print(query)
     df = pd.read_sql(query, conn, params=tuple(params))
     conn.close()
     

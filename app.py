@@ -32,7 +32,7 @@ app.json = NumpyProvider(app)
 def index():
     # Fetch initial data for the chart
     try:
-        df = get_historical_prices(years=4)
+        df = get_historical_prices(years=8)
         print(f"Loaded {len(df)} rows of data.")
         
         # Prepare chart data
@@ -40,18 +40,24 @@ def index():
             dates = df.index.strftime('%Y-%m-%d').tolist()
             prices = df['close'].tolist()
             latest_price = prices[-1]
+            min_date = dates[0]
+            max_date = dates[-1]
         else:
             dates = []
             prices = []
             latest_price = 100.0
+            min_date = ""
+            max_date = ""
         
         return render_template('index.html', 
                                dates=json.dumps(dates), 
                                prices=json.dumps(prices),
-                               latest_price=latest_price)
+                               latest_price=latest_price,
+                               min_date=min_date,
+                               max_date=max_date)
     except Exception as e:
         print(f"Error loading initial data: {e}")
-        return render_template('index.html', dates=[], prices=[], latest_price=100.0, error=str(e))
+        return render_template('index.html', dates=[], prices=[], latest_price=100.0, min_date="", max_date="", error=str(e))
 
 @app.route('/api/history')
 def get_history():
@@ -59,15 +65,13 @@ def get_history():
     try:
         start = request.args.get('start')
         end = request.args.get('end')
-        limit = request.args.get('limit', 10, type=int)
         
-        # If filtering is applied, we might want to increase/remove limit unless specified
-        # But per requirements: "by default we show nearest 10 records"
-        # If user picks dates, they probably want all records in that range. 
-        # So if start/end is provided, and limit isn't explicitly set by user (defaulted to 10 in args?), 
-        # we might want to override.
-        # However, let's trust the frontend params.
-        
+        # If dates are provided, we want the whole range, not just 10.
+        if start or end:
+            limit = request.args.get('limit', type=int) # defaults to None
+        else:
+            limit = request.args.get('limit', 10, type=int)
+            
         data = get_filtered_prices(start_date=start, end_date=end, limit=limit)
         return jsonify(data)
     except Exception as e:
@@ -192,6 +196,7 @@ def analyze():
         end_date = data.get("date_to")
         if not start_date: start_date = None
         if not end_date: end_date = None
+        print(start_date, end_date)
 
         # Load processed USD/kg data
         df = get_historical_prices(years=4, start_date=start_date, end_date=end_date)
@@ -272,6 +277,7 @@ def analyze():
                     "x": [d["x"] * 100 for d in result["debug_grid"]],
                     "expected_wealth": [d["expected_wealth"] for d in result["debug_grid"]],
                     "cvar": [d["cvar"] for d in result["debug_grid"]],
+                    "score": [d["score"] for d in result["debug_grid"]],
                     "feasible": [d["feasible"] for d in result["debug_grid"]],
                     # Wealth breakdown components for each x
                     "cash_component": [d["cash_component"] for d in result["debug_grid"]],

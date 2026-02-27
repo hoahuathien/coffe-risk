@@ -20,7 +20,7 @@ PRAGMA foreign_keys = false;
 -- ----------------------------
 DROP TABLE IF EXISTS "daily_prices";
 CREATE TABLE daily_prices (
-            date TEXT PRIMARY KEY,
+            date DATE PRIMARY KEY,
             close REAL,
             volume INTEGER
         );
