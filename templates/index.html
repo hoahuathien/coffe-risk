@@ -263,6 +263,14 @@
                     </div>
 
                     <div class="form-group">
+                        <label>Optimization Method</label>
+                        <select id="use_lp">
+                            <option value="true" selected>Linear Programming (CVaR Constrained)</option>
+                            <option value="false">Grid Search (Soft Penalty)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
                         <label>Max Loss Tolerance (% of Current Value) <span id="loss_val">20%</span></label>
                         <input type="range" id="loss_tolerance" min="10" max="90" value="20"
                             oninput="document.getElementById('loss_val').innerText=this.value+'%'">
@@ -392,7 +400,7 @@
                                         style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
                                         $<span id="rat-opt-cvar">0.00</span></td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #dee2e6;">
+                                <tr style="border-bottom: 1px solid #dee2e6;" id="rat-penalty-row">
                                     <td style="padding: 6px 0;"><strong>Penalty Value:</strong><br /><span
                                             style="font-size:0.8rem; color:#777;" id="rat-formula-penalty">The negative
                                             score multiplier: Lambda
@@ -401,7 +409,7 @@
                                         style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
                                         -$<span id="rat-opt-penalty">0.00</span></td>
                                 </tr>
-                                <tr style="border-bottom: 2px solid #3498db;">
+                                <tr style="border-bottom: 2px solid #3498db;" id="rat-score-row">
                                     <td style="padding: 8px 0; font-weight: bold;">Total Score:<br /><span
                                             style="font-size:0.8rem; color:#777; font-weight: normal;"
                                             id="rat-formula-score">Expected Wealth - Penalty Value</span>
@@ -417,7 +425,7 @@
                         <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-top: 15px;">
                             <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📐 Strategy
                                 Comparison:</strong>
-                            <p style="font-size: 0.85rem; color: #555; margin-bottom: 10px;">
+                            <p style="font-size: 0.85rem; color: #555; margin-bottom: 10px;" id="strategy-comparison-desc">
                                 Strategies are scored using a Mean-CVaR Utility function:
                                 <br /><code>Score = Expected Wealth - (Lambda * CVaR Penalty)</code>
                                 <br /><code>CVaR Penalty = Max(0, Safe Wealth - Strategy CVaR)</code>
@@ -433,9 +441,9 @@
                                             <th style="padding: 5px;">Sell %</th>
                                             <th style="padding: 5px;">Exp. Wealth</th>
                                             <th style="padding: 5px;">CVaR</th>
-                                            <th style="padding: 5px;">Baseline - CVaR</th>
-                                            <th style="padding: 5px;">Penalty Value</th>
-                                            <th style="padding: 5px;">Total Score</th>
+                                            <th style="padding: 5px;" class="soft-penalty-col">Baseline - CVaR</th>
+                                            <th style="padding: 5px;" class="soft-penalty-col">Penalty Value</th>
+                                            <th style="padding: 5px;" class="soft-penalty-col">Total Score</th>
                                         </tr>
                                     </thead>
                                     <tbody id="strategy-comparison-body">
@@ -522,6 +530,7 @@
                 storage_duration: document.getElementById('storage_duration').value,
                 interest_rate: document.getElementById('interest_rate').value,
                 risk_tolerance: document.getElementById('risk_tolerance').value,
+                use_lp: document.getElementById('use_lp').value === 'true',
                 loss_tolerance: document.getElementById('loss_tolerance').value,
                 date_from: document.getElementById('model_date_from').value,
                 date_to: document.getElementById('model_date_to').value
@@ -605,9 +614,37 @@
                 document.getElementById('rat-formula-score').innerHTML =
                     `Expected Wealth ($${opt.expected_wealth.toFixed(4)}) - Penalty Value ($${penalty_val.toFixed(4)})`;
 
-                // Populate Strategy Comparison Table
-                document.getElementById('stat-lambda').innerText = rec.lambda_risk.toFixed(2);
+                // Update UI based on LP or Soft Penalty
+                const isLp = payload.use_lp;
+                
+                if (isLp) {
+                    document.getElementById('rat-penalty-row').style.display = 'none';
+                    document.getElementById('rat-score-row').style.display = 'none';
+                    
+                    document.getElementById('strategy-comparison-desc').innerHTML = `
+                        Strategies are scored purely defensively (<strong>Maximize Expected Wealth</strong> while enforcing a hard boundary minimum <strong>CVaR ≥ CurrentPrice - MaxLossAllowed</strong>).
+                        <br />Strategies with inadequate CVaR are discarded ⚠️.
+                    `;
+                    
+                    // Hide penalty headers
+                    document.querySelectorAll('.soft-penalty-col').forEach(el => el.style.display = 'none');
+                } else {
+                    document.getElementById('rat-penalty-row').style.display = '';
+                    document.getElementById('rat-score-row').style.display = '';
+                    
+                    document.getElementById('strategy-comparison-desc').innerHTML = `
+                        Strategies are scored using a Mean-CVaR Utility function:
+                        <br /><code>Score = Expected Wealth - (Lambda * CVaR Penalty)</code>
+                        <br /><code>CVaR Penalty = Max(0, Safe Wealth - Strategy CVaR)</code>
+                        <br />Your selected Risk Tolerance sets the <strong>Lambda</strong> penalty parameter to
+                        <strong><span id="stat-lambda">${rec.lambda_risk.toFixed(2)}</span></strong>.
+                    `;
+                    
+                    // Show penalty headers
+                    document.querySelectorAll('.soft-penalty-col').forEach(el => el.style.display = '');
+                }
 
+                // Populate Strategy Comparison Table
                 const tbody = document.getElementById('strategy-comparison-body');
                 tbody.innerHTML = '';
 
@@ -619,14 +656,22 @@
                     row.style.borderBottom = '1px solid #eee';
                     if (!strat.feasible) row.style.opacity = '0.6';
 
-                    row.innerHTML = `
-                        <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
-                        <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
-                        <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)}</td>
-                        <td style="padding: 6px;">$${strat.cvar_penalty.toFixed(4)}</td>
-                        <td style="padding: 6px; color: #c0392b;">-$${penalty_val.toFixed(4)}</td>
-                        <td style="padding: 6px; font-weight: bold;">${strat.score.toFixed(4)} ${isViolated}</td>
-                    `;
+                    if (isLp) {
+                         row.innerHTML = `
+                             <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
+                             <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
+                             <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)} ${isViolated}</td>
+                         `;
+                    } else {
+                         row.innerHTML = `
+                             <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
+                             <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
+                             <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)}</td>
+                             <td style="padding: 6px;">$${strat.cvar_penalty.toFixed(4)}</td>
+                             <td style="padding: 6px; color: #c0392b;">-$${penalty_val.toFixed(4)}</td>
+                             <td style="padding: 6px; font-weight: bold;">${strat.score.toFixed(4)} ${isViolated}</td>
+                         `;
+                    }
                     tbody.appendChild(row);
                 });
                 // Render Simulation Chart (Histogram)

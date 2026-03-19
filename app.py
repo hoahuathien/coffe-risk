@@ -191,6 +191,7 @@ def analyze():
         interest_rate = float(data["interest_rate"]) / 100
         loss_tolerance_pct = float(data["loss_tolerance"]) / 100
         risk_tolerance = data["risk_tolerance"]
+        use_lp = data.get("use_lp", False)
 
         start_date = data.get("date_from")
         end_date = data.get("date_to")
@@ -224,7 +225,8 @@ def analyze():
             days=storage_duration,
             interest_rate_annual=interest_rate,
             loss_tolerance_pct=loss_tolerance_pct,
-            risk_level=risk_tolerance
+            risk_level=risk_tolerance,
+            use_lp=use_lp
         )
 
         # Chart data

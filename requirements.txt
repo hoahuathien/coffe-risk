@@ -7,3 +7,4 @@ matplotlib
 pulp
 requests
 beautifulsoup4
+cvxpy
