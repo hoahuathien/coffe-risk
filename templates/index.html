@@ -5,15 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Coffee Stochastic Decision Support</title>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- ApexCharts -->
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <style>
         :root {
-            --primary-color: #2c3e50;
-            --accent-color: #e67e22;
-            --bg-color: #f4f7f6;
+            --primary-color: #4b3832; /* Dark Roast Coffee */
+            --accent-color: #c09a6b; /* Latte */
+            --bg-color: #fdf9f1; /* Cream */
             --card-bg: #ffffff;
-            --text-color: #333;
+            --text-color: #3b2f2f; /* Deep coffee bean text */
         }
 
         body {
@@ -222,15 +222,14 @@
             <div class="panel">
                 <h3>Parameters</h3>
                 <form id="analysisForm">
-                    <div class="form-group" style="display: flex; gap: 10px;">
-                        <div style="flex: 1;">
-                            <label>Date From</label>
-                            <input type="date" id="model_date_from" value="{{ min_date }}">
-                        </div>
-                        <div style="flex: 1;">
-                            <label>Date To</label>
-                            <input type="date" id="model_date_to" value="{{ max_date }}">
-                        </div>
+                    <div class="form-group">
+                        <label>Date From</label>
+                        <input type="date" id="model_date_from" value="{{ min_date }}">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Date To</label>
+                        <input type="date" id="model_date_to" value="{{ max_date }}">
                     </div>
 
                     <div class="form-group">
@@ -287,7 +286,7 @@
                 <h3>Market Dashboard</h3>
                 <div id="initial-view">
                     <div class="chart-container">
-                        <canvas id="historyChart"></canvas>
+                        <div id="historyChart"></div>
                     </div>
                     <p style="text-align:center; color:#7f8c8d; font-size:0.9rem;">
                         Historical Coffee Futures (KC=F) - Last 4 Years
@@ -465,11 +464,11 @@
                     <div style="display:grid; grid-template-columns: 1fr; gap:30px; margin-top:20px;">
                         <div>
                             <h4>Simulated Terminal Coffee Prices (Monte Carlo)</h4>
-                            <canvas id="simChart"></canvas>
+                            <div id="simChart"></div>
                         </div>
                         <div>
                             <h4>Optimization Landscape</h4>
-                            <canvas id="optChart"></canvas>
+                            <div id="optChart"></div>
                         </div>
                     </div>
                 </div>
@@ -482,38 +481,24 @@
         const historyDates = JSON.parse('{{ dates | safe }}');
         const historyPrices = JSON.parse('{{ prices | safe }}');
 
-        // Downsample if too many points for smoother render
-        // Just taking every Nth point if length > 1000
-        // Chart.js handles large datasets okay, but let's be safe.
-
-        const ctxHistory = document.getElementById('historyChart').getContext('2d');
-        let historyChart = new Chart(ctxHistory, {
-            type: 'line',
-            data: {
-                labels: historyDates,
-                datasets: [{
-                    label: 'Close Price ($)',
-                    data: historyPrices,
-                    borderColor: '#2c3e50',
-                    borderWidth: 1.5,
-                    pointRadius: 0,
-                    fill: false,
-                    tension: 0.1
-                }]
+        const optionsHistory = {
+            chart: { type: 'area', height: 300, toolbar: { show: false }, zoom: { enabled: false } },
+            series: [{ name: 'Close Price ($)', data: historyPrices }],
+            xaxis: {
+                categories: historyDates,
+                labels: { show: false }, 
+                tooltip: { enabled: false },
+                axisBorder: { show: false },
+                axisTicks: { show: false }
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: { display: false }, // hide dates to avoid clutter
-                    y: { beginAtZero: false }
-                },
-                plugins: {
-                    legend: { display: false },
-                    title: { display: true, text: 'Historical Price Trend' }
-                }
-            }
-        });
+            colors: ['#4b3832'], // Deep coffee
+            fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] } },
+            dataLabels: { enabled: false },
+            stroke: { curve: 'smooth', width: 2 },
+            title: { text: 'Historical Price Trend', align: 'center', style: { color: '#3b2f2f', fontWeight: 'bold' } }
+        };
+        let historyChart = new ApexCharts(document.querySelector("#historyChart"), optionsHistory);
+        historyChart.render();
 
         // Handle Form Submit
         document.getElementById('analysisForm').addEventListener('submit', async (e) => {
@@ -693,128 +678,79 @@
 
         let simChartInstance = null;
         let optChartInstance = null;
-
         function renderSimChart(data, stats) {
-            const ctx = document.getElementById('simChart').getContext('2d');
             if (simChartInstance) simChartInstance.destroy();
 
-            // Data format: data.bins (edges), data.counts
-            // We need simpler labels
             const labels = data.bins.slice(0, -1).map(v => v.toFixed(1));
 
-            simChartInstance = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        label: 'Frequency',
-                        data: data.counts,
-                        backgroundColor: 'rgba(52, 152, 219, 0.6)'
-                    }]
+            const options = {
+                chart: { type: 'bar', height: 300, toolbar: { show: false } },
+                series: [{ name: 'Frequency', data: data.counts }],
+                xaxis: {
+                    categories: labels,
+                    title: { text: 'Future Price ($)', style: { color: '#3b2f2f' } },
+                    labels: { style: { colors: '#3b2f2f', rotate: -45 } }
                 },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: { display: false },
-                        title: {
-                            display: true,
-                            text: `Mean: $${stats.mean_terminal_price.toFixed(2)} | Median: $${stats.median_terminal_price.toFixed(2)}`,
-                            font: { size: 11 }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            title: { display: true, text: 'Future Price ($)' },
-                            ticks: { maxRotation: 45, minRotation: 45 }
-                        },
-                        y: {
-                            title: { display: true, text: 'Frequency' }
-                        }
-                    }
+                yaxis: { title: { text: 'Frequency', style: { color: '#3b2f2f' } }, labels: { style: { colors: '#3b2f2f' } } },
+                colors: ['#c09a6b'], // Latte
+                dataLabels: { enabled: false },
+                title: { 
+                    text: `Mean: $${stats.mean_terminal_price.toFixed(2)} | Median: $${stats.median_terminal_price.toFixed(2)}`,
+                    style: { fontSize: '13px', color: '#4b3832' }
                 }
-            });
+            };
+            simChartInstance = new ApexCharts(document.querySelector("#simChart"), options);
+            simChartInstance.render();
         }
 
         function renderOptChart(data, optimalX) {
-            const ctx = document.getElementById('optChart').getContext('2d');
             if (optChartInstance) optChartInstance.destroy();
 
-            // Find optimal point index
             const optimalIndex = data.x.findIndex(x => Math.abs(x - optimalX) < 0.1);
 
-            optChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.x.map(x => x.toFixed(0) + '%'),
-                    datasets: [
-                        {
-                            label: 'Expected Wealth',
-                            data: data.expected_wealth,
-                            borderColor: '#27ae60', // Green
-                            backgroundColor: 'rgba(39, 174, 96, 0.1)',
-                            yAxisID: 'y',
-                            tension: 0.4,
-                            pointRadius: data.x.map((_, i) => i === optimalIndex ? 6 : 0),
-                            pointBackgroundColor: data.x.map((_, i) => i === optimalIndex ? '#e74c3c' : '#27ae60')
-                        },
-                        {
-                            label: 'Worst Case CVaR',
-                            data: data.cvar,
-                            borderColor: '#c0392b', // Red
-                            backgroundColor: 'rgba(192, 57, 43, 0.1)',
-                            yAxisID: 'y1',
-                            borderDash: [5, 5],
-                            tension: 0.4,
-                            pointRadius: 0
-                        }
-                    ]
+            const options = {
+                chart: { type: 'line', height: 300, toolbar: { show: false } },
+                series: [
+                    { name: 'Expected Wealth', type: 'line', data: data.expected_wealth },
+                    { name: 'Worst Case CVaR', type: 'line', data: data.cvar }
+                ],
+                xaxis: {
+                    categories: data.x.map(x => x.toFixed(0) + '%'),
+                    title: { text: 'Sell Percentage (%)', style: { color: '#3b2f2f' } },
+                    labels: { style: { colors: '#3b2f2f' } }
                 },
-                options: {
-                    responsive: true,
-                    interaction: {
-                        mode: 'index',
-                        intersect: false,
+                yaxis: [
+                    {
+                        title: { text: 'Expected Wealth ($)', style: { color: '#27ae60' } },
+                        labels: { style: { colors: '#27ae60' } },
+                        decimalsInFloat: 2
                     },
-                    plugins: {
-                        legend: { display: true, position: 'top' },
-                        title: {
-                            display: true,
-                            text: `Optimal: Sell ${optimalX.toFixed(1)}% (marked with red dot)`,
-                            font: { size: 11 }
-                        },
-                        annotation: {
-                            annotations: optimalIndex >= 0 ? [{
-                                type: 'line',
-                                xMin: optimalIndex,
-                                xMax: optimalIndex,
-                                borderColor: 'rgba(231, 76, 60, 0.5)',
-                                borderWidth: 2,
-                                borderDash: [2, 2]
-                            }] : []
-                        }
-                    },
-                    scales: {
-                        x: {
-                            title: { display: true, text: 'Sell Percentage (%)' }
-                        },
-                        y: {
-                            type: 'linear',
-                            display: true,
-                            position: 'left',
-                            title: { display: true, text: 'Expected Wealth ($)', color: '#27ae60' },
-                            ticks: { color: '#27ae60' }
-                        },
-                        y1: {
-                            type: 'linear',
-                            display: true,
-                            position: 'right',
-                            grid: { drawOnChartArea: false },
-                            title: { display: true, text: 'Strategy VaR ($)', color: '#c0392b' },
-                            ticks: { color: '#c0392b' }
-                        }
+                    {
+                        opposite: true,
+                        title: { text: 'Strategy VaR ($)', style: { color: '#c0392b' } },
+                        labels: { style: { colors: '#c0392b' } },
+                        decimalsInFloat: 2
                     }
-                }
-            });
+                ],
+                colors: ['#27ae60', '#c0392b'],
+                stroke: { width: [3, 2], dashArray: [0, 5], curve: 'smooth' },
+                dataLabels: { enabled: false },
+                annotations: {
+                    xaxis: [{
+                        x: optimalX.toFixed(0) + '%',
+                        strokeDashArray: 2,
+                        borderColor: '#e74c3c',
+                        label: {
+                            borderColor: '#e74c3c',
+                            style: { color: '#fff', background: '#e74c3c', padding: { left: 5, right: 5, top: 2, bottom: 2 } },
+                            text: `Optimal: Sell ${optimalX.toFixed(1)}%`
+                        }
+                    }]
+                },
+                legend: { position: 'top', labels: { colors: '#3b2f2f' } }
+            };
+            optChartInstance = new ApexCharts(document.querySelector("#optChart"), options);
+            optChartInstance.render();
         }
 
         // --- Historical Data Table Logic ---
@@ -856,9 +792,13 @@
                 const chartData = [...data].reverse();
                 const dates = chartData.map(r => r.date);
                 const prices = chartData.map(r => r.close);
-                historyChart.data.labels = dates;
-                historyChart.data.datasets[0].data = prices;
-                historyChart.update();
+                historyChart.updateSeries([{
+                    name: 'Close Price ($)',
+                    data: prices
+                }]);
+                historyChart.updateOptions({
+                    xaxis: { categories: dates }
+                });
 
                 data.forEach(row => {
                     const tr = document.createElement('tr');
