@@ -279,6 +279,33 @@
                 </form>
 
                 <div id="loading">Running 10,000 Monte Carlo Simulations...</div>
+
+                <!-- Historical Data Table Section -->
+                <div id="history-section" style="margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+                    <h3 style="margin-bottom: 15px; color: #4b3832;">Historical Data</h3>
+
+                    <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;">
+                        <input type="date" id="filter_start" placeholder="Start Date">
+                        <input type="date" id="filter_end" placeholder="End Date">
+                        <button id="btn-filter" style="padding: 10px 20px; font-size: 0.9rem;">Filter Table</button>
+                    </div>
+
+                    <div style="max-height: 350px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                            <thead style="background: #f8f9fa; position: sticky; top: 0;">
+                                <tr>
+                                    <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">Date</th>
+                                    <th style="padding: 8px; text-align: right; border-bottom: 2px solid #ddd;">Close ($)</th>
+                                    <th style="padding: 8px; text-align: right; border-bottom: 2px solid #ddd;">Volume</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Visualization Panel -->
@@ -291,41 +318,6 @@
                     <p style="text-align:center; color:#7f8c8d; font-size:0.9rem;">
                         Historical Coffee Futures (KC=F) - Last 4 Years
                     </p>
-                </div>
-
-                <!-- Historical Data Table Section -->
-                <div id="history-section" style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
-                    <h4 style="margin-bottom: 15px;">Historical Data</h4>
-
-                    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                        <div style="flex: 1;">
-                            <input type="date" id="filter_start" placeholder="Start Date">
-                        </div>
-                        <div style="flex: 1;">
-                            <input type="date" id="filter_end" placeholder="End Date">
-                        </div>
-                        <button id="btn-filter" style="width: auto; padding: 10px 20px; font-size: 0.9rem;">
-                            Filter
-                        </button>
-                    </div>
-
-                    <div style="max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 6px;">
-                        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                            <thead style="background: #f8f9fa; position: sticky; top: 0;">
-                                <tr>
-                                    <th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd;">Date
-                                    </th>
-                                    <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Close
-                                        ($)</th>
-                                    <th style="padding: 10px; text-align: right; border-bottom: 2px solid #ddd;">Volume
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody id="history-table-body">
-                                <!-- Populated by JS -->
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
 
                 <div id="results-view" class="results-section">
