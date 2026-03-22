@@ -205,6 +205,8 @@ def analyze():
         if df.empty:
             raise ValueError("No historical price data available for the given date range.")
 
+        latest_record_date = df.index[-1].strftime('%Y-%m-%d')
+
         mu, sigma = calculate_stats(df)
 
         # Monte Carlo
@@ -286,11 +288,42 @@ def analyze():
                     "inventory_component": [d["inventory_component"] for d in result["debug_grid"]],
                     "storage_cost": [d["storage_cost"] for d in result["debug_grid"]]
                 }
-            }
+            },
+            "latest_record_date": latest_record_date
         })
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+@app.route('/back-test')
+def back_test():
+    return render_template('back_test.html')
+
+@app.route('/api/run-backtest', methods=['POST'])
+def api_run_backtest():
+    from logic.backtest import run_backtest
+    try:
+        data = request.json
+        num_cases = int(data.get("num_cases", 100))
+        storage_cost = float(data.get("storage_cost", 0.001))
+        storage_duration = int(data.get("storage_duration", 30))
+        interest_rate = float(data.get("interest_rate", 5)) / 100
+        loss_tolerance_pct = float(data.get("loss_tolerance", 10)) / 100
+        risk_tolerance = data.get("risk_tolerance", "medium")
+        use_lp = data.get("use_lp", False)
+        
+        result = run_backtest(
+            num_cases=num_cases,
+            storage_cost=storage_cost,
+            storage_duration=storage_duration,
+            interest_rate=interest_rate,
+            loss_tolerance_pct=loss_tolerance_pct,
+            risk_tolerance=risk_tolerance,
+            use_lp=use_lp
+        )
+        return jsonify({"success": True, "data": result})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 if __name__ == '__main__':
     app.run(debug=True, port=3000)

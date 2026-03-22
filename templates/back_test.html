@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backtest - Coffee Stochastic Decision Support</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        :root {
+            --primary-color: #4b3832; /* Dark Roast Coffee */
+            --accent-color: #c09a6b; /* Latte */
+            --bg-color: #fdf9f1; /* Cream */
+            --card-bg: #ffffff;
+            --text-color: #3b2f2f; /* Deep coffee bean text */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        nav {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        nav a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: bold;
+            padding: 8px 16px;
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        nav a:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid var(--accent-color);
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--primary-color);
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #34495e;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+            margin-bottom: 30px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            margin: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            margin-top: -8px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #ddd;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        th {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+            padding: 10px;
+            border-bottom: 2px solid #ddd;
+            color: #2c3e50;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background-color: #fdfdfd;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <nav>
+            <a href="/">← Back to Live Model</a>
+        </nav>
+
+        <header>
+            <h1>Backtest Performance Simulator</h1>
+            <h2>Evaluate the Model's Historical Efficacy</h2>
+        </header>
+
+        <div class="grid">
+            <!-- Input Panel -->
+            <div class="panel">
+                <h3>Backtest Settings</h3>
+                <form id="backtestForm">
+                    <div class="form-group">
+                        <label>Number of Test Cases</label>
+                        <input type="number" id="num_cases" value="100" min="10" max="200" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Storage Cost ($/day)</label>
+                        <input type="number" id="storage_cost" step="0.001" value="0.05" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Storage Duration (Days)</label>
+                        <input type="number" id="storage_duration" value="30" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Annual Interest Rate (%)</label>
+                        <input type="number" id="interest_rate" step="0.1" value="5.0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Risk Tolerance</label>
+                        <select id="risk_tolerance">
+                            <option value="low">Low (99% Confidence)</option>
+                            <option value="medium" selected>Medium (95% Confidence)</option>
+                            <option value="high">High (90% Confidence)</option>
+                        </select>
+                    </div>
+
+
+
+                    <div class="form-group">
+                        <label>Max Loss Tolerance (% of Current Value) <span id="loss_val">20%</span></label>
+                        <input type="range" id="loss_tolerance" min="10" max="90" value="20"
+                            oninput="document.getElementById('loss_val').innerText=this.value+'%'">
+                    </div>
+
+                    <button type="submit">Run Backtest Model</button>
+                    <p style="font-size: 0.8rem; color: #7f8c8d; margin-top: 10px; text-align: center;">Note: Running 100 cases may take 10-30 seconds to compute.</p>
+                </form>
+            </div>
+
+            <!-- Visualization Panel -->
+            <div class="panel">
+                <h3>Results Dashboard</h3>
+                
+                <div id="loading">
+                    Running historical simulations... Please wait.<br/>
+                    <small>Fetching data, computing stats, and optimizing across cases.</small>
+                </div>
+
+                <div id="initial-view" style="text-align: center; color: #7f8c8d; padding: 100px 0;">
+                    <p>Enter parameters and run the backtest to see historical performance.</p>
+                </div>
+
+                <div id="results-view" class="results-section">
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-val" id="wr-hold-val">--%</div>
+                            <div class="metric-label">Win Rate vs. Hold 100%</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-val" id="profit-algo-val">--%</div>
+                            <div class="metric-label">Avg Return (Algo)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-val" id="profit-hold-val">--%</div>
+                            <div class="metric-label">Avg Return (Hold)</div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="wealthChart"></canvas>
+                    </div>
+
+                    <h4 style="margin-top: 0; color: #2c3e50;">Case Log</h4>
+                    <div class="table-container">
+                        <table id="caseTable">
+                            <thead>
+                                <tr>
+                                    <th>Anchor Date (T)</th>
+                                    <th>End Date (T+Days)</th>
+                                    <th>Sell % Rec.</th>
+                                    <th>Algo Return</th>
+                                    <th>Hold Return</th>
+                                    <th>Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody id="case-table-body">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let wealthChartInstance = null;
+
+        document.getElementById('backtestForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('initial-view').style.display = 'none';
+            document.getElementById('results-view').style.display = 'none';
+
+            const payload = {
+                num_cases: document.getElementById('num_cases').value,
+                storage_cost: document.getElementById('storage_cost').value,
+                storage_duration: document.getElementById('storage_duration').value,
+                interest_rate: document.getElementById('interest_rate').value,
+                risk_tolerance: document.getElementById('risk_tolerance').value,
+                use_lp: true,
+                loss_tolerance: document.getElementById('loss_tolerance').value
+            };
+
+            try {
+                const response = await fetch('/api/run-backtest', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const json = await response.json();
+
+                if (!json.success) {
+                    alert('Error: ' + json.error);
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('initial-view').style.display = 'block';
+                    return;
+                }
+
+                const data = json.data;
+                const sum = data.summary;
+                const cases = data.cases;
+
+                // Update Summary Stats
+                document.getElementById('wr-hold-val').innerText = sum.win_rate_vs_hold_pct.toFixed(1) + '%';
+                
+                const avgAlgoEl = document.getElementById('profit-algo-val');
+                avgAlgoEl.innerText = sum.avg_algo_profit_pct.toFixed(2) + '%';
+                avgAlgoEl.style.color = sum.avg_algo_profit_pct >= 0 ? '#27ae60' : '#c0392b';
+
+                const avgHoldEl = document.getElementById('profit-hold-val');
+                avgHoldEl.innerText = sum.avg_hold_profit_pct.toFixed(2) + '%';
+                avgHoldEl.style.color = sum.avg_hold_profit_pct >= 0 ? '#27ae60' : '#c0392b';
+
+                // Render Chart
+                renderWealthChart(cases);
+
+                // Render Table
+                populateTable(cases);
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results-view').style.display = 'block';
+
+            } catch (err) {
+                console.error(err);
+                alert('An unexpected error occurred.');
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('initial-view').style.display = 'block';
+            }
+        });
+
+        function populateTable(cases) {
+            const tbody = document.getElementById('case-table-body');
+            tbody.innerHTML = '';
+
+            cases.forEach(c => {
+                const tr = document.createElement('tr');
+                
+                const won = c.algo_wealth >= c.hold_wealth;
+                const outcomeSign = won ? '✅ Beat Hold' : '❌ Lost to Hold';
+
+                const algoColor = c.algo_profit_pct >= 0 ? '#27ae60' : '#c0392b';
+                const holdColor = c.hold_profit_pct >= 0 ? '#27ae60' : '#c0392b';
+
+                tr.innerHTML = `
+                    <td>${c.anchor_date}</td>
+                    <td>${c.actual_final_date}</td>
+                    <td style="font-weight:bold;">${c.recommended_sell_pct.toFixed(1)}%</td>
+                    <td style="color:${algoColor}; font-weight:bold;">${c.algo_profit_pct.toFixed(2)}%</td>
+                    <td style="color:${holdColor};">${c.hold_profit_pct.toFixed(2)}%</td>
+                    <td>${outcomeSign}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderWealthChart(cases) {
+            if (wealthChartInstance) wealthChartInstance.destroy();
+
+            // We will plot the cumulative sum of profits or raw profits across cases
+            // Since they are independent, let's just plot the return % series to see variance over time
+            const categories = cases.map(c => new Date(c.anchor_date).getTime());
+            const algoData = cases.map(c => c.algo_profit_pct.toFixed(2));
+            const holdData = cases.map(c => c.hold_profit_pct.toFixed(2));
+
+            const ctxWealth = document.getElementById('wealthChart').getContext('2d');
+            wealthChartInstance = new Chart(ctxWealth, {
+                type: 'line',
+                data: {
+                    labels: categories,
+                    datasets: [
+                        {
+                            label: 'Algo Model Return (%)',
+                            data: algoData,
+                            borderColor: '#4b3832',
+                            backgroundColor: '#4b3832',
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        },
+                        {
+                            label: 'Hold 100% Return (%)',
+                            data: holdData,
+                            borderColor: '#c09a6b',
+                            backgroundColor: '#c09a6b',
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#3b2f2f' } },
+                        title: { display: true, text: 'Return by Case Date', color: '#3b2f2f', font: { size: 14 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + parseFloat(context.parsed.y).toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'day',
+                                tooltipFormat: 'MMM dd, yyyy'
+                            },
+                            title: { display: true, text: 'Date', color: '#3b2f2f' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Return (%)', color: '#3b2f2f' },
+                            ticks: { color: '#3b2f2f' }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

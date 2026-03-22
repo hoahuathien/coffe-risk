@@ -5,15 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Coffee Stochastic Decision Support</title>
-    <!-- ApexCharts -->
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
     <style>
         :root {
-            --primary-color: #4b3832; /* Dark Roast Coffee */
-            --accent-color: #c09a6b; /* Latte */
-            --bg-color: #fdf9f1; /* Cream */
+            --primary-color: #4b3832;
+            /* Dark Roast Coffee */
+            --accent-color: #c09a6b;
+            /* Latte */
+            --bg-color: #fdf9f1;
+            /* Cream */
             --card-bg: #ffffff;
-            --text-color: #3b2f2f; /* Deep coffee bean text */
+            --text-color: #3b2f2f;
+            /* Deep coffee bean text */
         }
 
         body {
@@ -214,7 +220,7 @@
     <div class="container">
         <header>
             <h1>Stochastic Coffee Decision Support</h1>
-            <h2>Monte Carlo Simulation & VaR Optimization</h2>
+            <h2>Monte Carlo Simulation & CVaR Optimization</h2>
         </header>
 
         <div class="grid">
@@ -226,7 +232,7 @@
                         <label>Date From</label>
                         <input type="date" id="model_date_from" value="{{ min_date }}">
                     </div>
-                    
+
                     <div class="form-group">
                         <label>Date To</label>
                         <input type="date" id="model_date_to" value="{{ max_date }}">
@@ -261,13 +267,7 @@
                         </select>
                     </div>
 
-                    <div class="form-group">
-                        <label>Optimization Method</label>
-                        <select id="use_lp">
-                            <option value="true" selected>Linear Programming (CVaR Constrained)</option>
-                            <option value="false">Grid Search (Soft Penalty)</option>
-                        </select>
-                    </div>
+
 
                     <div class="form-group">
                         <label>Max Loss Tolerance (% of Current Value) <span id="loss_val">20%</span></label>
@@ -295,8 +295,8 @@
                             <thead style="background: #f8f9fa; position: sticky; top: 0;">
                                 <tr>
                                     <th style="padding: 8px; text-align: left; border-bottom: 2px solid #ddd;">Date</th>
-                                    <th style="padding: 8px; text-align: right; border-bottom: 2px solid #ddd;">Close ($)</th>
-                                    <th style="padding: 8px; text-align: right; border-bottom: 2px solid #ddd;">Volume</th>
+                                    <th style="padding: 8px; text-align: right; border-bottom: 2px solid #ddd;">Close
+                                        ($)</th>
                                 </tr>
                             </thead>
                             <tbody id="history-table-body">
@@ -310,13 +310,14 @@
 
             <!-- Visualization Panel -->
             <div class="panel">
-                <h3>Market Dashboard</h3>
+                <h3>Market Dashboard <span id="dashboard-date"
+                        style="font-size: 0.85em; color: #7f8c8d; font-weight: normal; margin-left: 10px;"></span></h3>
                 <div id="initial-view">
                     <div class="chart-container">
-                        <div id="historyChart"></div>
+                        <canvas id="historyChart"></canvas>
                     </div>
                     <p style="text-align:center; color:#7f8c8d; font-size:0.9rem;">
-                        Historical Coffee Futures (KC=F) - Last 4 Years
+                        Historical Coffee Futures (KC=F)
                     </p>
                 </div>
 
@@ -324,10 +325,7 @@
                     <!-- Recommendation -->
                     <div class="recommendation-box">
                         <h2 style="margin:0; font-size:1.5rem;">💡 Recommended Strategy</h2>
-                        <div style="font-size: 1.1rem; margin: 10px 0;">
-                            <strong>Sell between <span id="rec-min">--</span>% and <span id="rec-max">--</span>%
-                                NOW</strong>
-                        </div>
+
                         <div style="font-size: 0.95rem; color: #555;">
                             Optimal: <strong><span id="rec-pct">--</span>%</strong> •
                             Hold: <strong><span id="store-pct">--</span>%</strong> for <strong><span
@@ -391,51 +389,28 @@
                                         style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
                                         $<span id="rat-opt-cvar">0.00</span></td>
                                 </tr>
-                                <tr style="border-bottom: 1px solid #dee2e6;" id="rat-penalty-row">
-                                    <td style="padding: 6px 0;"><strong>Penalty Value:</strong><br /><span
-                                            style="font-size:0.8rem; color:#777;" id="rat-formula-penalty">The negative
-                                            score multiplier: Lambda
-                                            × Max(0, Baseline - CVaR).</span></td>
-                                    <td
-                                        style="text-align: right; font-weight: bold; vertical-align: top; color: #c0392b;">
-                                        -$<span id="rat-opt-penalty">0.00</span></td>
-                                </tr>
-                                <tr style="border-bottom: 2px solid #3498db;" id="rat-score-row">
-                                    <td style="padding: 8px 0; font-weight: bold;">Total Score:<br /><span
-                                            style="font-size:0.8rem; color:#777; font-weight: normal;"
-                                            id="rat-formula-score">Expected Wealth - Penalty Value</span>
-                                    </td>
-                                    <td style="text-align: right; font-weight: bold; font-size: 1.05rem;">
-                                        <span id="rat-opt-score">0.00</span>
-                                    </td>
-                                </tr>
-                            </table>
-                        </div>
+                                </table>
+                            </div>
 
-                        <!-- Add new Comparison Section -->
-                        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-top: 15px;">
-                            <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📐 Strategy
-                                Comparison:</strong>
-                            <p style="font-size: 0.85rem; color: #555; margin-bottom: 10px;" id="strategy-comparison-desc">
-                                Strategies are scored using a Mean-CVaR Utility function:
-                                <br /><code>Score = Expected Wealth - (Lambda * CVaR Penalty)</code>
-                                <br /><code>CVaR Penalty = Max(0, Safe Wealth - Strategy CVaR)</code>
-                                <br />Your selected Risk Tolerance sets the <strong>Lambda</strong> penalty parameter to
-                                <strong><span id="stat-lambda">0</span></strong>.
-                            </p>
+                            <!-- Add new Comparison Section -->
+                            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; margin-top: 15px;">
+                                <strong style="display: block; margin-bottom: 8px; color: #2c3e50;">📐 Strategy
+                                    Comparison:</strong>
+                                <p style="font-size: 0.85rem; color: #555; margin-bottom: 10px;"
+                                    id="strategy-comparison-desc">
+                                    Strategies are scored purely defensively (<strong>Maximize Expected Wealth</strong> while enforcing a hard boundary minimum <strong>CVaR ≥ CurrentPrice - MaxLossAllowed</strong>).
+                                    <br />Strategies with inadequate CVaR are discarded ⚠️.
+                                </p>
 
-                            <div style="max-height: 300px; overflow-y: auto;">
-                                <table
-                                    style="width: 100%; font-size: 0.85rem; border-collapse: collapse; text-align: center;">
-                                    <thead style="position: sticky; top: 0; background: #f8f9fa;">
-                                        <tr style="border-bottom: 2px solid #ccc;">
-                                            <th style="padding: 5px;">Sell %</th>
-                                            <th style="padding: 5px;">Exp. Wealth</th>
-                                            <th style="padding: 5px;">CVaR</th>
-                                            <th style="padding: 5px;" class="soft-penalty-col">Baseline - CVaR</th>
-                                            <th style="padding: 5px;" class="soft-penalty-col">Penalty Value</th>
-                                            <th style="padding: 5px;" class="soft-penalty-col">Total Score</th>
-                                        </tr>
+                                <div style="max-height: 300px; overflow-y: auto;">
+                                    <table
+                                        style="width: 100%; font-size: 0.85rem; border-collapse: collapse; text-align: center;">
+                                        <thead style="position: sticky; top: 0; background: #f8f9fa;">
+                                            <tr style="border-bottom: 2px solid #ccc;">
+                                                <th style="padding: 5px;">Sell %</th>
+                                                <th style="padding: 5px;">Exp. Wealth</th>
+                                                <th style="padding: 5px;">CVaR</th>
+                                            </tr>
                                     </thead>
                                     <tbody id="strategy-comparison-body">
                                         <!-- Populated by JS -->
@@ -456,11 +431,15 @@
                     <div style="display:grid; grid-template-columns: 1fr; gap:30px; margin-top:20px;">
                         <div>
                             <h4>Simulated Terminal Coffee Prices (Monte Carlo)</h4>
-                            <div id="simChart"></div>
+                            <div class="chart-container">
+                                <canvas id="simChart"></canvas>
+                            </div>
                         </div>
                         <div>
                             <h4>Optimization Landscape</h4>
-                            <div id="optChart"></div>
+                            <div class="chart-container">
+                                <canvas id="optChart"></canvas>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -473,24 +452,56 @@
         const historyDates = JSON.parse('{{ dates | safe }}');
         const historyPrices = JSON.parse('{{ prices | safe }}');
 
-        const optionsHistory = {
-            chart: { type: 'area', height: 300, toolbar: { show: false }, zoom: { enabled: false } },
-            series: [{ name: 'Close Price ($)', data: historyPrices }],
-            xaxis: {
-                categories: historyDates,
-                labels: { show: false }, 
-                tooltip: { enabled: false },
-                axisBorder: { show: false },
-                axisTicks: { show: false }
+        const historySeriesData = historyDates.map((d, i) => ({ x: new Date(d).getTime(), y: historyPrices[i] }));
+
+        const ctxHistory = document.getElementById('historyChart').getContext('2d');
+        let historyChart = new Chart(ctxHistory, {
+            type: 'line',
+            data: {
+                datasets: [{
+                    label: 'Close Price ($)',
+                    data: historySeriesData,
+                    borderColor: '#4b3832',
+                    backgroundColor: 'rgba(75, 56, 50, 0.4)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 0,
+                    pointHoverRadius: 5
+                }]
             },
-            colors: ['#4b3832'], // Deep coffee
-            fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] } },
-            dataLabels: { enabled: false },
-            stroke: { curve: 'smooth', width: 2 },
-            title: { text: 'Historical Price Trend', align: 'center', style: { color: '#3b2f2f', fontWeight: 'bold' } }
-        };
-        let historyChart = new ApexCharts(document.querySelector("#historyChart"), optionsHistory);
-        historyChart.render();
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return 'Close Price ($): ' + context.parsed.y.toFixed(4);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: {
+                            unit: 'day',
+                            tooltipFormat: 'MMM dd, yyyy'
+                        },
+                        ticks: { display: false },
+                        grid: { display: false }
+                    },
+                    y: {
+                        ticks: { display: true }
+                    }
+                }
+            }
+        });
 
         // Handle Form Submit
         document.getElementById('analysisForm').addEventListener('submit', async (e) => {
@@ -507,7 +518,7 @@
                 storage_duration: document.getElementById('storage_duration').value,
                 interest_rate: document.getElementById('interest_rate').value,
                 risk_tolerance: document.getElementById('risk_tolerance').value,
-                use_lp: document.getElementById('use_lp').value === 'true',
+                use_lp: true,
                 loss_tolerance: document.getElementById('loss_tolerance').value,
                 date_from: document.getElementById('model_date_from').value,
                 date_to: document.getElementById('model_date_to').value
@@ -531,10 +542,12 @@
                 // Sync History Chart & Table with the chosen model dates
                 loadHistory(payload.date_from, payload.date_to);
 
+                // Update Dashboard Date
+                document.getElementById('dashboard-date').innerText = result.latest_record_date ? `(as of ${result.latest_record_date})` : '';
+
                 // Populating Recommendation
                 const rec = result.recommendation;
-                document.getElementById('rec-min').innerText = rec.recommended_range.min_sell.toFixed(1);
-                document.getElementById('rec-max').innerText = rec.recommended_range.max_sell.toFixed(1);
+
                 document.getElementById('rec-pct').innerText = rec.recommended_sell_percentage.toFixed(1);
                 document.getElementById('store-pct').innerText = rec.hold_percentage.toFixed(1);
                 document.getElementById('rec-days').innerText = payload.storage_duration;
@@ -560,9 +573,7 @@
                 document.getElementById('rat-opt-baseline').innerText = opt.baseline.toFixed(4);
                 document.getElementById('rat-opt-cvar').innerText = opt.cvar.toFixed(4);
 
-                const penalty_val = rec.lambda_risk * opt.cvar_penalty;
-                document.getElementById('rat-opt-penalty').innerText = penalty_val.toFixed(4);
-                document.getElementById('rat-opt-score').innerText = opt.score.toFixed(4);
+
 
                 // Populate Formula Strings
                 const sell_pct_val = rec.recommended_sell_percentage;
@@ -583,72 +594,21 @@
                 document.getElementById('rat-formula-cvar').innerHTML =
                     `Mean of the worst ${bottomPercent}% of Monte Carlo simulated portfolio values`;
 
-                // Penalty Value = Lambda * Max(0, Baseline - CVaR)
-                document.getElementById('rat-formula-penalty').innerHTML =
-                    `Lambda (${rec.lambda_risk.toFixed(2)}) × <em>Max</em>(0, Baseline ($${opt.baseline.toFixed(4)}) - CVaR ($${opt.cvar.toFixed(4)}))`;
-
-                // Total Score
-                document.getElementById('rat-formula-score').innerHTML =
-                    `Expected Wealth ($${opt.expected_wealth.toFixed(4)}) - Penalty Value ($${penalty_val.toFixed(4)})`;
-
-                // Update UI based on LP or Soft Penalty
-                const isLp = payload.use_lp;
-                
-                if (isLp) {
-                    document.getElementById('rat-penalty-row').style.display = 'none';
-                    document.getElementById('rat-score-row').style.display = 'none';
-                    
-                    document.getElementById('strategy-comparison-desc').innerHTML = `
-                        Strategies are scored purely defensively (<strong>Maximize Expected Wealth</strong> while enforcing a hard boundary minimum <strong>CVaR ≥ CurrentPrice - MaxLossAllowed</strong>).
-                        <br />Strategies with inadequate CVaR are discarded ⚠️.
-                    `;
-                    
-                    // Hide penalty headers
-                    document.querySelectorAll('.soft-penalty-col').forEach(el => el.style.display = 'none');
-                } else {
-                    document.getElementById('rat-penalty-row').style.display = '';
-                    document.getElementById('rat-score-row').style.display = '';
-                    
-                    document.getElementById('strategy-comparison-desc').innerHTML = `
-                        Strategies are scored using a Mean-CVaR Utility function:
-                        <br /><code>Score = Expected Wealth - (Lambda * CVaR Penalty)</code>
-                        <br /><code>CVaR Penalty = Max(0, Safe Wealth - Strategy CVaR)</code>
-                        <br />Your selected Risk Tolerance sets the <strong>Lambda</strong> penalty parameter to
-                        <strong><span id="stat-lambda">${rec.lambda_risk.toFixed(2)}</span></strong>.
-                    `;
-                    
-                    // Show penalty headers
-                    document.querySelectorAll('.soft-penalty-col').forEach(el => el.style.display = '');
-                }
-
-                // Populate Strategy Comparison Table
+                // Render strategy LP comparison
                 const tbody = document.getElementById('strategy-comparison-body');
                 tbody.innerHTML = '';
 
                 rat.top_strategies.forEach(strat => {
-                    const penalty_val = rec.lambda_risk * strat.cvar_penalty;
                     const isViolated = strat.exceeds_tolerance ? '⚠️' : '';
-
                     const row = document.createElement('tr');
                     row.style.borderBottom = '1px solid #eee';
                     if (!strat.feasible) row.style.opacity = '0.6';
 
-                    if (isLp) {
-                         row.innerHTML = `
-                             <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
-                             <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
-                             <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)} ${isViolated}</td>
-                         `;
-                    } else {
-                         row.innerHTML = `
-                             <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
-                             <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
-                             <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)}</td>
-                             <td style="padding: 6px;">$${strat.cvar_penalty.toFixed(4)}</td>
-                             <td style="padding: 6px; color: #c0392b;">-$${penalty_val.toFixed(4)}</td>
-                             <td style="padding: 6px; font-weight: bold;">${strat.score.toFixed(4)} ${isViolated}</td>
-                         `;
-                    }
+                    row.innerHTML = `
+                         <td style="padding: 6px; font-weight: bold;">${strat.sell_pct}%</td>
+                         <td style="padding: 6px; color: #27ae60;">$${strat.expected_wealth.toFixed(4)}</td>
+                         <td style="padding: 6px; color: #c0392b;">$${strat.cvar.toFixed(4)} ${isViolated}</td>
+                     `;
                     tbody.appendChild(row);
                 });
                 // Render Simulation Chart (Histogram)
@@ -674,81 +634,128 @@
             if (simChartInstance) simChartInstance.destroy();
 
             const labels = data.bins.slice(0, -1).map(v => v.toFixed(1));
-
-            const options = {
-                chart: { type: 'bar', height: 300, toolbar: { show: false } },
-                series: [{ name: 'Frequency', data: data.counts }],
-                xaxis: {
-                    categories: labels,
-                    title: { text: 'Future Price ($)', style: { color: '#3b2f2f' } },
-                    labels: { style: { colors: '#3b2f2f', rotate: -45 } }
+            const ctxSim = document.getElementById('simChart').getContext('2d');
+            simChartInstance = new Chart(ctxSim, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Frequency',
+                        data: data.counts,
+                        backgroundColor: '#c09a6b'
+                    }]
                 },
-                yaxis: { title: { text: 'Frequency', style: { color: '#3b2f2f' } }, labels: { style: { colors: '#3b2f2f' } } },
-                colors: ['#c09a6b'], // Latte
-                dataLabels: { enabled: false },
-                title: { 
-                    text: `Mean: $${stats.mean_terminal_price.toFixed(2)} | Median: $${stats.median_terminal_price.toFixed(2)}`,
-                    style: { fontSize: '13px', color: '#4b3832' }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: {
+                            display: true,
+                            text: `Mean: $${stats.mean_terminal_price.toFixed(2)} | Median: $${stats.median_terminal_price.toFixed(2)}`,
+                            color: '#4b3832',
+                            font: { size: 13, weight: 'normal' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Future Price ($)', color: '#3b2f2f' },
+                            ticks: { maxRotation: 45, minRotation: 45 }
+                        },
+                        y: {
+                            title: { display: true, text: 'Frequency', color: '#3b2f2f' }
+                        }
+                    }
                 }
-            };
-            simChartInstance = new ApexCharts(document.querySelector("#simChart"), options);
-            simChartInstance.render();
+            });
         }
 
         function renderOptChart(data, optimalX) {
             if (optChartInstance) optChartInstance.destroy();
 
-            const optimalIndex = data.x.findIndex(x => Math.abs(x - optimalX) < 0.1);
-
-            const options = {
-                chart: { type: 'line', height: 300, toolbar: { show: false } },
-                series: [
-                    { name: 'Expected Wealth', type: 'line', data: data.expected_wealth },
-                    { name: 'Worst Case CVaR', type: 'line', data: data.cvar }
-                ],
-                xaxis: {
-                    categories: data.x.map(x => x.toFixed(0) + '%'),
-                    title: { text: 'Sell Percentage (%)', style: { color: '#3b2f2f' } },
-                    labels: { style: { colors: '#3b2f2f' } }
-                },
-                yaxis: [
-                    {
-                        title: { text: 'Expected Wealth ($)', style: { color: '#27ae60' } },
-                        labels: { style: { colors: '#27ae60' } },
-                        decimalsInFloat: 2
-                    },
-                    {
-                        opposite: true,
-                        title: { text: 'Strategy VaR ($)', style: { color: '#c0392b' } },
-                        labels: { style: { colors: '#c0392b' } },
-                        decimalsInFloat: 2
-                    }
-                ],
-                colors: ['#27ae60', '#c0392b'],
-                stroke: { width: [3, 2], dashArray: [0, 5], curve: 'smooth' },
-                dataLabels: { enabled: false },
-                annotations: {
-                    xaxis: [{
-                        x: optimalX.toFixed(0) + '%',
-                        strokeDashArray: 2,
-                        borderColor: '#e74c3c',
-                        label: {
-                            borderColor: '#e74c3c',
-                            style: { color: '#fff', background: '#e74c3c', padding: { left: 5, right: 5, top: 2, bottom: 2 } },
-                            text: `Optimal: Sell ${optimalX.toFixed(1)}%`
+            const ctxOpt = document.getElementById('optChart').getContext('2d');
+            optChartInstance = new Chart(ctxOpt, {
+                type: 'line',
+                data: {
+                    labels: data.x.map(x => x.toFixed(0) + '%'),
+                    datasets: [
+                        {
+                            label: 'Expected Wealth',
+                            data: data.expected_wealth,
+                            borderColor: '#27ae60',
+                            backgroundColor: '#27ae60',
+                            borderWidth: 3,
+                            borderDash: [],
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Worst Case CVaR',
+                            data: data.cvar,
+                            borderColor: '#c0392b',
+                            backgroundColor: '#c0392b',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.4,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            yAxisID: 'y1'
                         }
-                    }]
+                    ]
                 },
-                legend: { position: 'top', labels: { colors: '#3b2f2f' } }
-            };
-            optChartInstance = new ApexCharts(document.querySelector("#optChart"), options);
-            optChartInstance.render();
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#3b2f2f' } },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    xMin: optimalX.toFixed(0) + '%',
+                                    xMax: optimalX.toFixed(0) + '%',
+                                    borderColor: '#e74c3c',
+                                    borderWidth: 2,
+                                    borderDash: [5, 5],
+                                    label: {
+                                        content: `Optimal: Sell ${optimalX.toFixed(1)}%`,
+                                        display: true,
+                                        position: 'start',
+                                        backgroundColor: '#e74c3c'
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Sell Percentage (%)', color: '#3b2f2f' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Expected Wealth ($)', color: '#27ae60' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'Strategy VaR ($)', color: '#c0392b' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
         }
 
         // --- Historical Data Table Logic ---
         async function loadHistory(start = null, end = null) {
             const tbody = document.getElementById('history-table-body');
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:20px;">Loading...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:20px;">Loading...</td></tr>';
 
             let url = '/api/history?limit=10';
             if (start) url += `&start=${start}`;
@@ -771,40 +778,38 @@
 
                 tbody.innerHTML = '';
                 if (data.error) {
-                    tbody.innerHTML = `<tr><td colspan="3" style="color:red; text-align:center;">Error: ${data.error}</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="2" style="color:red; text-align:center;">Error: ${data.error}</td></tr>`;
                     return;
                 }
 
                 if (data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:10px;">No records found.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:10px;">No records found.</td></tr>';
                     return;
                 }
 
-                // Update Chart natively keeping left-to-right chronological order (since DB returns DESC)
+                // Update Chart natively keeping left-to-right chronological order
                 const chartData = [...data].reverse();
-                const dates = chartData.map(r => r.date);
-                const prices = chartData.map(r => r.close);
-                historyChart.updateSeries([{
-                    name: 'Close Price ($)',
-                    data: prices
-                }]);
-                historyChart.updateOptions({
-                    xaxis: { categories: dates }
-                });
+
+                const seriesData = chartData.map(r => ({
+                    x: new Date(r.date).getTime(),
+                    y: r.close
+                }));
+
+                historyChart.data.datasets[0].data = seriesData;
+                historyChart.update();
 
                 data.forEach(row => {
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                     <td style="padding: 8px; border-bottom: 1px solid #eee;">${row.date}</td>
                     <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${row.close.toFixed(2)}</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #eee; text-align: right;">${row.volume}</td>
                 `;
                     tbody.appendChild(tr);
                 });
 
             } catch (err) {
                 console.error(err);
-                tbody.innerHTML = '<tr><td colspan="3" style="color:red; text-align:center;">Failed to load data.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="2" style="color:red; text-align:center;">Failed to load data.</td></tr>';
             }
         }
 
